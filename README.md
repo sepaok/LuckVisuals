@@ -9,7 +9,7 @@ Zielono-czarny mod wizualny dla Fabric 1.21.11 (mapowania Mojang), napisany od z
 - Własny baner "GAME OVER" na ekranie śmierci
 
 ## Budowanie
-Wymagane: JDK 21 i Gradle 8.12+ (albo wygeneruj wrapper: `gradle wrapper`).
+Wymagane: JDK 21 i Gradle 9.2+ (albo wygeneruj wrapper: `gradle wrapper`).
 
     gradle build
 
