@@ -2,11 +2,13 @@
 
 Zielono-czarny mod wizualny dla Fabric 1.21.11 (mapowania Mojang), napisany od zera.
 
-## Funkcje (v0.1)
-- ClickGUI (Right Shift): przeciągany panel z przełącznikami i podpowiedziami
-- Watermark (nazwa, ping, FPS), koordynaty
-- Hit Marker po trafieniu, licznik combo
-- Własny baner "GAME OVER" na ekranie śmierci
+## Funkcje (v0.2)
+- ClickGUI (Right Shift): panele kategorii (Combat, HUD, World, Sound, Client); LPM włącza moduł, PPM rozwija ustawienia (suwaki, przełączniki, tryby); config zapisuje się sam
+- Combat: Hit Marker, Hit Particles, Kill Effect, Target Ring
+- HUD: Watermark, Koordynaty, Target HUD, Potions, Cooldowns, Combo Counter, Dynamic Island
+- World: Jump Circles
+- Sound: Hit Sounds
+- Client: Death Screen (własny baner, 3 napisy do wyboru)
 
 ## Budowanie
 Wymagane: JDK 21 i Gradle 9.2+ (albo wygeneruj wrapper: `gradle wrapper`).

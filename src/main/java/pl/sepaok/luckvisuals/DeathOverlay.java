@@ -12,7 +12,7 @@ public final class DeathOverlay {
     public static void onOpen() { shownAt = System.currentTimeMillis(); }
 
     public static void render(GuiGraphics g) {
-        if (!Modules.DEATH.isEnabled()) return;
+        if (!Modules.DEATH.on()) return;
         Minecraft mc = Minecraft.getInstance();
         float t = Math.min(1f, (System.currentTimeMillis() - shownAt) / 600f);
         int w = g.guiWidth(), h = g.guiHeight();
@@ -24,7 +24,7 @@ public final class DeathOverlay {
         g.fill(0, top, w, top + 1, ((int) (255 * t) << 24) | 0x39E07A);
         g.fill(0, top + bandH - 1, w, top + bandH, ((int) (255 * t) << 24) | 0x39E07A);
 
-        String title = "GAME OVER";
+        String title = Modules.DEATH.m("text").current();
         float scale = 3.0f;
         g.pose().pushMatrix();
         g.pose().scale(scale, scale);

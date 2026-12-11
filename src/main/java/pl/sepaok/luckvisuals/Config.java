@@ -1,0 +1,51 @@
+package pl.sepaok.luckvisuals;
+
+import com.google.gson.*;
+import net.fabricmc.loader.api.FabricLoader;
+import pl.sepaok.luckvisuals.module.Module;
+import pl.sepaok.luckvisuals.module.Modules;
+import pl.sepaok.luckvisuals.setting.*;
+
+import java.nio.file.*;
+
+public final class Config {
+    private Config() {}
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("luckvisuals.json"); }
+
+    public static void save() {
+        try {
+            JsonObject root = new JsonObject();
+            for (Module m : Modules.ALL) {
+                JsonObject o = new JsonObject();
+                o.addProperty("enabled", m.on());
+                for (Setting s : m.settings) {
+                    if (s instanceof BoolSetting b) o.addProperty(s.id, b.value);
+                    else if (s instanceof NumSetting n) o.addProperty(s.id, n.value);
+                    else if (s instanceof ModeSetting md) o.addProperty(s.id, md.index);
+                }
+                root.add(m.id, o);
+            }
+            Files.writeString(path(), GSON.toJson(root));
+        } catch (Exception ignored) {}
+    }
+
+    public static void load() {
+        try {
+            Path p = path();
+            if (!Files.exists(p)) return;
+            JsonObject root = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+            for (Module m : Modules.ALL) {
+                if (!root.has(m.id)) continue;
+                JsonObject o = root.getAsJsonObject(m.id);
+                if (o.has("enabled")) m.setEnabled(o.get("enabled").getAsBoolean());
+                for (Setting s : m.settings) {
+                    if (!o.has(s.id)) continue;
+                    if (s instanceof BoolSetting b) b.value = o.get(s.id).getAsBoolean();
+                    else if (s instanceof NumSetting n) n.set(o.get(s.id).getAsDouble());
+                    else if (s instanceof ModeSetting md) md.index = Math.floorMod(o.get(s.id).getAsInt(), md.options.length);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+}

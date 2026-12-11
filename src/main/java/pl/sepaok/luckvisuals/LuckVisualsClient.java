@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import pl.sepaok.luckvisuals.gui.ClickGuiScreen;
+import net.minecraft.client.Minecraft;
 import pl.sepaok.luckvisuals.module.CombatState;
 
 public class LuckVisualsClient implements ClientModInitializer {
@@ -23,6 +24,7 @@ public class LuckVisualsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Config.load();
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         openGui = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -32,13 +34,14 @@ public class LuckVisualsClient implements ClientModInitializer {
             while (openGui.consumeClick()) {
                 if (client.screen == null) client.setScreen(new ClickGuiScreen());
             }
+            Effects.tick(client);
         });
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HudRenderer::render);
 
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (level instanceof ClientLevel && entity instanceof LivingEntity) CombatState.registerHit();
+            if (level instanceof ClientLevel && entity instanceof LivingEntity le) Effects.onHit(Minecraft.getInstance(), le);
             return InteractionResult.PASS;
         });
 

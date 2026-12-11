@@ -1,17 +1,35 @@
 package pl.sepaok.luckvisuals.module;
 
+import pl.sepaok.luckvisuals.setting.*;
+import java.util.ArrayList;
+import java.util.List;
+
 public class Module {
-    public final String name;
-    public final String description;
+    public final String id, name, description;
+    public final Category category;
+    public final List<Setting> settings = new ArrayList<>();
+    public boolean expanded;
     private boolean enabled;
 
-    public Module(String name, String description, boolean enabledByDefault) {
-        this.name = name;
-        this.description = description;
-        this.enabled = enabledByDefault;
+    public Module(String id, String name, Category category, String description, boolean def) {
+        this.id = id; this.name = name; this.category = category; this.description = description; this.enabled = def;
     }
 
-    public boolean isEnabled() { return enabled; }
-    public void toggle() { enabled = !enabled; }
+    public Module bool(String id, String name, boolean def) { settings.add(new BoolSetting(id, name, def)); return this; }
+    public Module num(String id, String name, double def, double min, double max, double step) {
+        settings.add(new NumSetting(id, name, def, min, max, step)); return this;
+    }
+    public Module mode(String id, String name, int def, String... opts) { settings.add(new ModeSetting(id, name, def, opts)); return this; }
+
+    public boolean on() { return enabled; }
     public void setEnabled(boolean v) { enabled = v; }
+    public void toggle() { enabled = !enabled; }
+
+    public BoolSetting b(String id) { return (BoolSetting) find(id); }
+    public NumSetting n(String id) { return (NumSetting) find(id); }
+    public ModeSetting m(String id) { return (ModeSetting) find(id); }
+    private Setting find(String id) {
+        for (Setting s : settings) if (s.id.equals(id)) return s;
+        throw new IllegalArgumentException(id);
+    }
 }
