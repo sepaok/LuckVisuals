@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "luckvisuals",
+  "version": "${version}",
+  "name": "Luck Visuals",
+  "description": "Zielono-czarny mod wizualny: ClickGUI, watermark, hit marker, combo i ekran śmierci.",
+  "authors": ["sepa_ok"],
+  "license": "MIT",
+  "icon": "assets/luckvisuals/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["pl.sepaok.luckvisuals.LuckVisualsClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
