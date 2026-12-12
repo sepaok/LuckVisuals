@@ -1,0 +1,89 @@
+package pl.sepaok.luckvisuals;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+
+/** Pomocnicze rysowanie: zaokrąglone prostokąty, cienie, panele, paski. */
+public final class Draw {
+    private Draw() {}
+
+    private static int inset(int r, int i) {
+        double dy = r - i - 0.5;
+        return (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+    }
+
+    public static void rrect(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
+        if (w <= 0 || h <= 0) return;
+        r = Math.min(r, Math.min(w, h) / 2);
+        if (r <= 0) { g.fill(x, y, x + w, y + h, c); return; }
+        g.fill(x, y + r, x + w, y + h - r, c);
+        for (int i = 0; i < r; i++) {
+            int in = inset(r, i);
+            g.fill(x + in, y + i, x + w - in, y + i + 1, c);
+            g.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, c);
+        }
+    }
+
+    /** Cienki (1 px) zaokrąglony obrys. */
+    public static void outline(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
+        if (w <= 1 || h <= 1) return;
+        r = Math.min(r, Math.min(w, h) / 2);
+        if (r <= 0) { g.renderOutline(x, y, w, h, c); return; }
+        g.fill(x, y + r, x + 1, y + h - r, c);
+        g.fill(x + w - 1, y + r, x + w, y + h - r, c);
+        for (int i = 0; i < r; i++) {
+            int in = inset(r, i);
+            int to = (i == 0) ? (w - in) : Math.max(in + 1, inset(r, i - 1));
+            if (i == 0) {
+                g.fill(x + in, y, x + w - in, y + 1, c);
+                g.fill(x + in, y + h - 1, x + w - in, y + h, c);
+            } else {
+                g.fill(x + in, y + i, x + to, y + i + 1, c);
+                g.fill(x + w - to, y + i, x + w - in, y + i + 1, c);
+                g.fill(x + in, y + h - 1 - i, x + to, y + h - i, c);
+                g.fill(x + w - to, y + h - 1 - i, x + w - in, y + h - i, c);
+            }
+        }
+    }
+
+    public static void shadow(GuiGraphics g, int x, int y, int w, int h, int r) {
+        for (int k = 1; k <= 5; k++) {
+            int a = 0x16 - k * 2;
+            if (a <= 0) break;
+            rrect(g, x - k, y - k + 1, w + 2 * k, h + 2 * k, r + k, a << 24);
+        }
+    }
+
+    /** Szklany panel HUD zgodny z ustawieniami HUD Style. */
+    public static void panel(GuiGraphics g, int x, int y, int w, int h) {
+        int r = Style.radius();
+        if (Style.shadow()) shadow(g, x, y, w, h, r);
+        int a = (int) (255 * Style.opacity());
+        rrect(g, x, y, w, h, r, (a << 24) | 0x070C09);
+        if (Style.sheen()) rrect(g, x + 1, y + 1, w - 2, Math.max(2, h / 2), Math.max(0, r - 1), 0x0F7CFFB0);
+        if (Style.border()) outline(g, x, y, w, h, r, Theme.accentSoft(0x60));
+        if (Style.bar()) rrect(g, x + 3, y + 4, 2, Math.max(2, h - 8), 1, Theme.accent());
+    }
+
+    public static void bar(GuiGraphics g, int x, int y, int w, int h, float frac, int color) {
+        frac = Math.max(0f, Math.min(1f, frac));
+        rrect(g, x, y, w, h, h / 2, 0xFF152019);
+        int fw = Math.round(w * frac);
+        if (fw > 0) rrect(g, x, y, Math.max(fw, h), h, h / 2, color);
+    }
+
+    public static void text(GuiGraphics g, Font f, String s, int x, int y, int color, boolean shadow) {
+        g.drawString(f, s, x, y, color, shadow);
+    }
+
+    public static void scaledText(GuiGraphics g, Font f, String s, float x, float y, float scale, int color, boolean shadow) {
+        g.pose().pushMatrix();
+        g.pose().scale(scale, scale);
+        g.drawString(f, s, Math.round(x / scale), Math.round(y / scale), color, shadow);
+        g.pose().popMatrix();
+    }
+
+    public static void centered(GuiGraphics g, Font f, String s, int cx, int y, int color, boolean shadow) {
+        g.drawString(f, s, cx - f.width(s) / 2, y, color, shadow);
+    }
+}

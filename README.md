@@ -2,13 +2,14 @@
 
 Zielono-czarny mod wizualny dla Fabric 1.21.11 (mapowania Mojang), napisany od zera.
 
-## Funkcje (v0.2)
-- ClickGUI (Right Shift): panele kategorii (Combat, HUD, World, Sound, Client); LPM włącza moduł, PPM rozwija ustawienia (suwaki, przełączniki, tryby); config zapisuje się sam
-- Combat: Hit Marker, Hit Particles, Kill Effect, Target Ring
-- HUD: Watermark, Koordynaty, Target HUD, Potions, Cooldowns, Combo Counter, Dynamic Island
-- World: Jump Circles
-- Sound: Hit Sounds
-- Client: Death Screen (własny baner, 3 napisy do wyboru)
+## Funkcje (v0.3)
+- ClickGUI (Right Shift): szklane panele, animacje, rozmyte tło, wyszukiwarka, przewijanie; LPM włącza moduł, PPM rozwija ustawienia
+- Combat: Hit Marker, Damage Numbers, Hit Particles, Hit Bubbles, Target ESP (4 tryby), Kill Effect (5 stylów), Totem Pop
+- HUD: HUD Style, Watermark, Koordynaty, Target HUD, Potions, Cooldowns, Combo, Dynamic Island, Crosshair, Cooldown Ring, Cinematic Bars
+- World: Jump Circles, Jump Particles, Ambient Particles, Trails, Halo, China Hat, Atmosphere
+- Sound: Hit Sounds (6 dźwięków, osobny dla krytyków)
+- Client: Click GUI (akcent, blur), Death Screen
+- Każdy moduł ma kilka–kilkanaście opcji; config zapisuje się sam w `config/luckvisuals.json`
 
 ## Budowanie
 Wymagane: JDK 21 i Gradle 9.2+ (albo wygeneruj wrapper: `gradle wrapper`).

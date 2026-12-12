@@ -3,14 +3,16 @@ package pl.sepaok.luckvisuals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.LivingEntity;
+import pl.sepaok.luckvisuals.module.CombatState;
 import pl.sepaok.luckvisuals.module.Modules;
 
-/** Pigułka na środku góry ekranu: małe kółko w spoczynku, rozwija się przy powiadomieniu. */
+/** Pigułka na środku góry: kropki w spoczynku, rozwija się przy powiadomieniu lub podczas walki. */
 public final class Island {
     private Island() {}
     private static String text = null;
     private static long until = 0;
-    private static float width = 40f;
+    private static float width = 44f, height = 14f;
 
     public static void push(String t, long ms) {
         if (!Modules.ISLAND.on()) return;
@@ -18,25 +20,41 @@ public final class Island {
         until = System.currentTimeMillis() + ms;
     }
 
-    public static void render(GuiGraphics g, Minecraft mc) {
+    public static void render(GuiGraphics g, Minecraft mc, int W) {
         Font f = mc.font;
-        boolean active = text != null && System.currentTimeMillis() < until;
-        float target = active ? f.width(text) + 24 : 40f;
-        width += (target - width) * 0.2f;
-        int w = Math.round(width);
-        int h = 14;
-        int x = g.guiWidth() / 2 - w / 2;
-        int y = 4;
-        g.fill(x + 2, y, x + w - 2, y + h, 0xFF050807);
-        g.fill(x, y + 2, x + w, y + h - 2, 0xFF050807);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF050807);
-        g.fill(x + 3, y + h, x + w - 3, y + h + 1, Theme.GREEN_DIM);
-        if (active) {
-            int tw = f.width(text);
-            g.drawString(f, text, g.guiWidth() / 2 - tw / 2, y + 3, Theme.GREEN, false);
-        } else {
-            int cx = g.guiWidth() / 2;
-            for (int i = -1; i <= 1; i++) g.fill(cx + i * 6 - 1, y + 6, cx + i * 6 + 1, y + 8, Theme.GREEN_DIM);
+        float sc = Modules.ISLAND.n("scale").f();
+        int cx = Math.round(W / 2f / sc);
+        int y = Math.round(Modules.ISLAND.n("y").f() / sc);
+
+        boolean note = text != null && System.currentTimeMillis() < until;
+        LivingEntity t = Modules.ISLAND.b("target").value ? CombatState.target() : null;
+
+        float tw = 44f, th = 14f;
+        if (note) tw = f.width(text) + 28;
+        else if (t != null) { tw = 150f; th = 26f; }
+        width += (tw - width) * 0.22f;
+        height += (th - height) * 0.22f;
+
+        g.pose().pushMatrix();
+        g.pose().scale(sc, sc);
+        int w = Math.round(width), h = Math.round(height);
+        int x = cx - w / 2;
+        Draw.shadow(g, x, y, w, h, h / 2);
+        Draw.rrect(g, x, y, w, h, h / 2, 0xFF040706);
+        Draw.outline(g, x, y, w, h, h / 2, Theme.accentSoft(0x55));
+
+        if (note && w > f.width(text) + 16) {
+            Draw.centered(g, f, text, cx, y + (h - 8) / 2, Theme.accent(), false);
+        } else if (!note && t != null && w > 120) {
+            String name = t.getName().getString();
+            g.drawString(f, name, x + 12, y + 5, Theme.TEXT, false);
+            float hp = t.getHealth(), max = Math.max(1f, t.getMaxHealth());
+            String hpt = String.format("%.0f%%", hp / max * 100f);
+            g.drawString(f, hpt, x + w - 12 - f.width(hpt), y + 5, Theme.TEXT_DIM, false);
+            Draw.bar(g, x + 12, y + 17, w - 24, 4, hp / max, hp / max > 0.5f ? Theme.accent() : (hp / max > 0.25f ? Theme.YELLOW : Theme.RED));
+        } else if (!note && t == null) {
+            for (int i = -1; i <= 1; i++) Draw.rrect(g, cx + i * 7 - 2, y + h / 2 - 1, 4, 3, 1, Theme.accentDim());
         }
+        g.pose().popMatrix();
     }
 }

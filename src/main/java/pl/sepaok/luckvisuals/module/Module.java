@@ -10,6 +10,7 @@ public class Module {
     public final List<Setting> settings = new ArrayList<>();
     public boolean expanded;
     private boolean enabled;
+    public boolean noToggle;
 
     public Module(String id, String name, Category category, String description, boolean def) {
         this.id = id; this.name = name; this.category = category; this.description = description; this.enabled = def;
@@ -21,7 +22,9 @@ public class Module {
     }
     public Module mode(String id, String name, int def, String... opts) { settings.add(new ModeSetting(id, name, def, opts)); return this; }
 
-    public boolean on() { return enabled; }
+    public boolean on() { return noToggle || enabled; }
+    public Module always() { noToggle = true; return this; }
+    public Module color(String id, String name, int def) { return mode(id, name, def, pl.sepaok.luckvisuals.Palette.NAMES); }
     public void setEnabled(boolean v) { enabled = v; }
     public void toggle() { enabled = !enabled; }
 
