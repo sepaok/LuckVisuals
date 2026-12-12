@@ -71,7 +71,7 @@ public final class Shark {
 
     private static void build() {
         if (mx != null) return;
-        final int DARK = 0x56636C, MID = 0x8E9CA6, BELLY = 0xEAF0F3, FIN = 0x4B5760, FIN2 = 0x76848D;
+        final int DARK = 0x56636C, MID = 0x8E9CA6, BELLY = 0xD6DFE4, FIN = 0x4B5760, FIN2 = 0x76848D;
 
         // korpus
         for (double x = -1.5; x <= 1.5; x += SPACING) {
@@ -90,7 +90,7 @@ public final class Shark {
         // oczy
         for (int s = -1; s <= 1; s += 2) {
             double ex = 1.0, ey = 0.17, ez = s * (radius(ex) * 0.93);
-            for (double dx = -0.04; dx <= 0.04; dx += 0.04) for (double dy = -0.04; dy <= 0.04; dy += 0.04)
+            for (double dx = -0.03; dx <= 0.03; dx += 0.06) for (double dy = -0.03; dy <= 0.03; dy += 0.06)
                 add(EYE, 0x05070A, ex + dx, ey + dy, ez, 0, 0, s);
         }
         // skrzela
