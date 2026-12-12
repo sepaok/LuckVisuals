@@ -141,9 +141,53 @@ public final class Effects {
         }
     }
 
+    // ───────── wybuchy (opóźnione) ─────────
+    private static final class Boom {
+        final double x, y, z; final long at; boolean done;
+        Boom(double x, double y, double z, long at) { this.x = x; this.y = y; this.z = z; this.at = at; }
+    }
+    private static final List<Boom> booms = new ArrayList<>();
+
+    private static void explode(Minecraft mc, double x, double y, double z) {
+        Module m = Modules.EXPLOSION;
+        if (mc.level == null) return;
+        double size = m.n("size").value;
+        mc.level.addParticle(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 0, 0, 0);
+        int n = (int) (16 * size);
+        for (int i = 0; i < n; i++) {
+            double a = RNG.nextDouble() * Math.PI * 2, up = (RNG.nextDouble() - 0.2) * 0.6;
+            double sp = (0.15 + RNG.nextDouble() * 0.45) * size;
+            mc.level.addParticle(ParticleTypes.EXPLOSION, x, y, z, Math.cos(a) * sp, up * sp, Math.sin(a) * sp);
+            if (m.b("fire").value) {
+                mc.level.addParticle(ParticleTypes.FLAME, x, y, z, Math.cos(a) * sp * 0.9, Math.abs(up) * sp + 0.05, Math.sin(a) * sp * 0.9);
+                mc.level.addParticle(ParticleTypes.LARGE_SMOKE, x, y + 0.3, z, Math.cos(a) * sp * 0.4, 0.08 + RNG.nextDouble() * 0.1, Math.sin(a) * sp * 0.4);
+            }
+        }
+        if (m.b("sound").value) Sfx.play(SoundEvents.GENERIC_EXPLODE, m.n("volume").f(), 0.9f);
+    }
+
+    private static void lightning(Minecraft mc, double x, double y, double z) {
+        if (mc.level == null) return;
+        double px = x, pz = z;
+        for (double yy = y + 14; yy >= y; yy -= 0.35) {
+            px += (RNG.nextDouble() - 0.5) * 0.35; pz += (RNG.nextDouble() - 0.5) * 0.35;
+            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, px, yy, pz, 0, 0, 0);
+            if (RNG.nextInt(3) == 0) mc.level.addParticle(ParticleTypes.END_ROD, px, yy, pz, 0, 0, 0);
+        }
+        Sfx.play(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.8f, 1.0f);
+    }
+
     public static void onKill(Minecraft mc, LivingEntity e) {
         Module k = Modules.KILL_EFFECT;
         if (mc.level == null) return;
+        boolean shark = Modules.SHARK.on();
+        if (shark) Shark.start(mc, e);
+        Module ex = Modules.EXPLOSION;
+        if (ex.on()) {
+            long delay = (shark && ex.b("after_shark").value) ? Shark.biteDelayMs() + 60 : 0;
+            booms.add(new Boom(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ(), System.currentTimeMillis() + delay));
+            if (ex.b("lightning").value) lightning(mc, e.getX(), e.getY(), e.getZ());
+        }
         if (k.on()) {
             burst(mc, e, k.m("style").index, k.n("count").i(), k.n("speed").value, k.m("color").index);
             if (k.b("sound").value) Sfx.play(SoundEvents.PLAYER_LEVELUP, k.n("volume").f(), 0.6f);
@@ -163,9 +207,12 @@ public final class Effects {
     // ───────── tick ─────────
     public static void tick(Minecraft mc) {
         Player p = mc.player;
-        if (p == null || mc.level == null) { rings.clear(); floats.clear(); lastTotems = -1; return; }
+        if (p == null || mc.level == null) { rings.clear(); floats.clear(); booms.clear(); lastTotems = -1; return; }
         long now = System.currentTimeMillis();
         double phase = Palette.phase();
+
+        for (Boom b : booms) if (!b.done && now >= b.at) { b.done = true; explode(mc, b.x, b.y, b.z); }
+        booms.removeIf(b -> b.done);
 
         // liczba obrażeń: sprawdzamy zdrowie celu chwilę po trafieniu
         if (pendingTarget != null && now - pendingAt >= 120) {

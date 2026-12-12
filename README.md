@@ -4,7 +4,7 @@ Zielono-czarny mod wizualny dla Fabric 1.21.11 (mapowania Mojang), napisany od z
 
 ## Funkcje (v0.3)
 - ClickGUI (Right Shift): szklane panele, animacje, rozmyte tło, wyszukiwarka, przewijanie; LPM włącza moduł, PPM rozwija ustawienia
-- Combat: Hit Marker, Damage Numbers, Hit Particles, Hit Bubbles, Target ESP (4 tryby), Kill Effect (5 stylów), Totem Pop
+- Combat: Hit Marker, Damage Numbers, Hit Particles, Hit Bubbles, Target ESP (4 tryby), Kill Effect (5 stylów), Shark Kill (rekin wyskakuje z ziemi i zjada cel), Kill Explosion (wybuch + piorun), Totem Pop
 - HUD: HUD Style, Watermark, Koordynaty, Target HUD, Potions, Cooldowns, Combo, Dynamic Island, Crosshair, Cooldown Ring, Cinematic Bars
 - World: Jump Circles, Jump Particles, Ambient Particles, Trails, Halo, China Hat, Atmosphere
 - Sound: Hit Sounds (6 dźwięków, osobny dla krytyków)

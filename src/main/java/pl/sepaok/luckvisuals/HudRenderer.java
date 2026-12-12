@@ -34,6 +34,7 @@ public final class HudRenderer {
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
+        Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
         float s = Style.scale();
         g.pose().pushMatrix();
         g.pose().scale(s, s);

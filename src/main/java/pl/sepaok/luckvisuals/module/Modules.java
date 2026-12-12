@@ -37,6 +37,15 @@ public final class Modules {
             .mode("style", "Styl", 0, "Burst", "Totem", "Spiral").num("count", "Ilość", 30, 10, 100, 5)
             .color("color", "Kolor", 4).bool("sound", "Dźwięk", true).bool("island", "Powiadomienie", true);
 
+    public static final Module SHARK = m("shark", "Shark Kill", Category.COMBAT, "Po zabójstwie rekin wyskakuje z ziemi i zjada cel.", true)
+            .num("scale", "Rozmiar", 1.0, 0.6, 2.0, 0.1).num("speed", "Prędkość", 1.0, 0.5, 2.0, 0.1)
+            .num("jaw", "Otwarcie paszczy", 1.0, 0.4, 1.4, 0.1).mode("color", "Kolor", 0, "Naturalny", "Akcent")
+            .bool("dirt", "Odłamki ziemi", true).bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);
+    public static final Module EXPLOSION = m("explosion", "Kill Explosion", Category.COMBAT, "Cel wybucha po zabiciu (tylko efekt wizualny).", true)
+            .num("size", "Wielkość", 1.0, 0.5, 3.0, 0.1).bool("after_shark", "Po ugryzieniu rekina", true)
+            .bool("lightning", "Piorun", true).bool("fire", "Ogień i dym", true)
+            .bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.9, 0.1, 1.0, 0.05);
+
     // ───────── HUD ─────────
     public static final Module HUD_STYLE = m("hud_style", "HUD Style", Category.HUD, "Wspólny wygląd paneli HUD.", true).always()
             .num("scale", "Skala", 1.0, 0.7, 1.6, 0.05).num("opacity", "Przezroczystość", 0.85, 0.3, 1.0, 0.05)
@@ -109,7 +118,7 @@ public final class Modules {
             .bool("coords", "Pokaż koordynaty", true);
 
     public static final List<Module> ALL = List.of(
-            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, KILL_EFFECT, TOTEM_POP,
+            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, KILL_EFFECT, SHARK, EXPLOSION, TOTEM_POP,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
             JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, HALO, CHINA_HAT, ATMOSPHERE,
             HIT_SOUND, CLICK_GUI, DEATH);
