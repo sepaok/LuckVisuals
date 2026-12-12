@@ -41,6 +41,9 @@ public final class Modules {
             .num("scale", "Rozmiar", 1.0, 0.6, 2.0, 0.1).num("speed", "Prędkość", 1.0, 0.5, 2.0, 0.1)
             .num("jaw", "Otwarcie paszczy", 1.0, 0.4, 1.4, 0.1).mode("color", "Kolor", 0, "Naturalny", "Akcent")
             .bool("dirt", "Odłamki ziemi", true).bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);
+    public static final Module SPIRIT = m("spirit", "Spirit Kill", Category.COMBAT, "Duszek-koniczynka spada na miejsce zabójstwa i uderza falą.", true)
+            .num("scale", "Rozmiar", 1.0, 0.6, 2.0, 0.1).num("speed", "Prędkość", 1.0, 0.5, 2.0, 0.1)
+            .color("color", "Kolor", 0).bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);
     public static final Module EXPLOSION = m("explosion", "Kill Explosion", Category.COMBAT, "Cel wybucha po zabiciu (tylko efekt wizualny).", true)
             .num("size", "Wielkość", 1.0, 0.5, 3.0, 0.1).bool("after_shark", "Po ugryzieniu rekina", true)
             .bool("lightning", "Piorun", true).bool("fire", "Ogień i dym", true)
@@ -91,15 +94,32 @@ public final class Modules {
             .num("range", "Zasięg", 6, 2, 16, 1).color("color", "Kolor", 1);
     public static final Module TRAILS = m("trails", "Trails", Category.WORLD, "Ślad cząsteczek za tobą.", false)
             .mode("type", "Typ", 0, PARTICLES).num("density", "Gęstość", 2, 1, 8, 1).color("color", "Kolor", 0);
-    public static final Module HALO = m("halo", "Halo", Category.WORLD, "Aureola nad głową (widoczna w 3. osobie).", false)
-            .num("radius", "Promień", 0.4, 0.2, 1.0, 0.05).num("offset", "Wysokość", 0.25, 0.0, 1.0, 0.05)
-            .num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1).num("points", "Punkty", 18, 6, 40, 2).color("color", "Kolor", 4);
-    public static final Module CHINA_HAT = m("china_hat", "China Hat", Category.WORLD, "Stożek z cząsteczek nad głową.", false)
-            .num("radius", "Promień", 0.65, 0.3, 1.2, 0.05).num("height", "Wysokość", 0.45, 0.2, 1.0, 0.05)
-            .num("layers", "Warstwy", 3, 1, 6, 1).color("color", "Kolor", 0);
+    public static final Module JUMP_SEAL = m("jump_seal", "Jump Seal", Category.WORLD, "Magiczny krąg rysowany na ziemi po skoku (nie z cząsteczek).", true)
+            .mode("shape", "Kształt", 0, "Ring", "Star", "Clover", "Hexagram", "Spiral")
+            .num("radius", "Promień", 1.6, 0.6, 3.5, 0.1).num("duration", "Czas [s]", 1.4, 0.5, 4.0, 0.1)
+            .num("spin", "Obrót", 1.5, 0.0, 6.0, 0.25).num("layers", "Warstwy", 2, 1, 3, 1)
+            .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.0, 0.0, 3.0, 0.25)
+            .color("color", "Kolor", 0);
     public static final Module ATMOSPHERE = m("atmosphere", "Atmosphere", Category.WORLD, "Winieta, odcień ekranu i pulsowanie przy niskim HP.", true)
             .num("vignette", "Winieta", 0.45, 0.0, 1.0, 0.05).num("tint", "Odcień", 0.06, 0.0, 0.4, 0.02)
             .color("tint_color", "Kolor odcienia", 0).bool("pulse", "Puls przy niskim HP", true);
+
+    // ───────── COSMETICS ─────────
+    public static final Module HAT = m("hat", "Hat", Category.COSMETICS, "Czapka 3D nad głową (widoczna w 3. osobie).", true)
+            .mode("style", "Model", 0, "China Hat", "Halo", "Crown", "Horns", "Wizard Hat")
+            .num("scale", "Rozmiar", 1.0, 0.5, 2.0, 0.05).num("height", "Wysokość", 0.0, -0.3, 0.6, 0.05)
+            .num("glow", "Poświata", 0.8, 0.0, 3.0, 0.2).bool("follow_head", "Podąża za głową", true)
+            .bool("spin", "Obrót", false).num("spin_speed", "Prędkość obrotu", 1.5, 0.2, 6.0, 0.1)
+            .num("bob", "Unoszenie", 0.03, 0.0, 0.15, 0.01).color("color", "Kolor", 0);
+    public static final Module WINGS = m("wings", "Wings", Category.COSMETICS, "Skrzydła 3D za plecami.", false)
+            .mode("style", "Model", 0, "Angel", "Demon", "Energy")
+            .num("scale", "Rozmiar", 1.0, 0.5, 2.0, 0.05).num("span", "Rozpiętość", 1.0, 0.6, 1.6, 0.05)
+            .num("flap", "Machanie", 1.0, 0.2, 3.0, 0.1).num("glow", "Poświata", 0.6, 0.0, 3.0, 0.2)
+            .bool("fold_sneak", "Składaj przy skradaniu", true).color("color", "Kolor", 3);
+    public static final Module ORBITALS = m("orbitals", "Orbitals", Category.COSMETICS, "Świecące kule krążące wokół ciebie.", false)
+            .num("count", "Ilość", 3, 1, 8, 1).num("radius", "Promień", 0.9, 0.4, 2.0, 0.05).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
+            .num("size", "Rozmiar", 1.0, 0.4, 3.0, 0.1).num("height", "Wysokość", 0.6, 0.1, 1.2, 0.05)
+            .num("glow", "Poświata", 1.0, 0.0, 3.0, 0.2).bool("trail", "Smuga", true).color("color", "Kolor", 0);
 
     // ───────── SOUND ─────────
     public static final Module HIT_SOUND = m("hit_sound", "Hit Sounds", Category.SOUND, "Dźwięk po trafieniu.", true)
@@ -118,8 +138,9 @@ public final class Modules {
             .bool("coords", "Pokaż koordynaty", true);
 
     public static final List<Module> ALL = List.of(
-            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, KILL_EFFECT, SHARK, EXPLOSION, TOTEM_POP,
+            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
-            JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, HALO, CHINA_HAT, ATMOSPHERE,
+            JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, JUMP_SEAL, ATMOSPHERE,
+            HAT, WINGS, ORBITALS,
             HIT_SOUND, CLICK_GUI, DEATH);
 }

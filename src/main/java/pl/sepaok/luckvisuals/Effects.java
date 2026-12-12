@@ -182,6 +182,7 @@ public final class Effects {
         if (mc.level == null) return;
         boolean shark = Modules.SHARK.on();
         if (shark) Shark.start(mc, e);
+        if (Modules.SPIRIT.on()) pl.sepaok.luckvisuals.fx.Spirit.start(e);
         Module ex = Modules.EXPLOSION;
         if (ex.on()) {
             long delay = (shark && ex.b("after_shark").value) ? Shark.biteDelayMs() + 60 : 0;
@@ -207,7 +208,7 @@ public final class Effects {
     // ───────── tick ─────────
     public static void tick(Minecraft mc) {
         Player p = mc.player;
-        if (p == null || mc.level == null) { rings.clear(); floats.clear(); booms.clear(); lastTotems = -1; return; }
+        if (p == null || mc.level == null) { rings.clear(); floats.clear(); booms.clear(); pl.sepaok.luckvisuals.fx.Seal.clear(); pl.sepaok.luckvisuals.fx.Spirit.clear(); lastTotems = -1; return; }
         long now = System.currentTimeMillis();
         double phase = Palette.phase();
 
@@ -239,6 +240,7 @@ public final class Effects {
                             jc.n("duration").i() + l * 2, jc.n("points").i(), 0, Palette.rgb(jc.m("color").index, phase)));
                 }
             }
+            if (Modules.JUMP_SEAL.on()) pl.sepaok.luckvisuals.fx.Seal.spawn(p.getX(), p.getY(), p.getZ());
             Module jp = Modules.JUMP_PARTICLES;
             if (jp.on()) {
                 ParticleOptions po = particle(jp.m("type").index, Palette.rgb(jp.m("color")), 1.0f);
@@ -284,34 +286,6 @@ public final class Effects {
                     default: y = t.getY() + (Math.sin(base) * 0.5 + 0.5) * t.getBbHeight();
                 }
                 add(mc, po, x, y, z, 0, 0, 0);
-            }
-        }
-
-        // Halo / China Hat (własna głowa)
-        Module halo = Modules.HALO;
-        if (halo.on()) {
-            int pts = halo.n("points").i();
-            double base = (now % 4000) / 4000.0 * Math.PI * 2 * halo.n("speed").value;
-            ParticleOptions po = particle(0, Palette.rgb(halo.m("color").index, phase), 0.8f);
-            for (int i = 0; i < pts; i++) {
-                double a = base + i * Math.PI * 2 / pts;
-                add(mc, po, p.getX() + Math.cos(a) * halo.n("radius").value, p.getY() + p.getBbHeight() + halo.n("offset").value,
-                        p.getZ() + Math.sin(a) * halo.n("radius").value, 0, 0, 0);
-            }
-        }
-        Module hat = Modules.CHINA_HAT;
-        if (hat.on()) {
-            int layers = hat.n("layers").i();
-            ParticleOptions po = particle(0, Palette.rgb(hat.m("color").index, phase), 0.8f);
-            for (int l = 0; l < layers; l++) {
-                double f = (l + 1) / (double) layers;
-                double rad = hat.n("radius").value * f;
-                double y = p.getY() + p.getBbHeight() + hat.n("height").value * (1 - f) + 0.05;
-                int pts = 6 + l * 4;
-                for (int i = 0; i < pts; i++) {
-                    double a = i * Math.PI * 2 / pts;
-                    add(mc, po, p.getX() + Math.cos(a) * rad, y, p.getZ() + Math.sin(a) * rad, 0, 0, 0);
-                }
             }
         }
 

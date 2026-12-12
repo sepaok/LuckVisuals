@@ -34,7 +34,11 @@ public final class HudRenderer {
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
+        float partial = delta.getGameTimeDeltaPartialTick(true);
         Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
+        pl.sepaok.luckvisuals.fx.Cosmetics.render(g, mc, partial);
+        pl.sepaok.luckvisuals.fx.Seal.render(g, mc);
+        pl.sepaok.luckvisuals.fx.Spirit.render(g, mc);
         float s = Style.scale();
         g.pose().pushMatrix();
         g.pose().scale(s, s);
