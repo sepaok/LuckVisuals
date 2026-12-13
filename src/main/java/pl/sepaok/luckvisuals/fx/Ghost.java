@@ -100,7 +100,6 @@ public final class Ghost {
         double kbs = 0.4 + (p.isSprinting() ? 0.5 : 0.0);
         Vec3 cur = g.e.getDeltaMovement();
         g.e.setDeltaMovement(cur.x * 0.5 + dx / l * kbs, g.e.onGround() ? 0.36 : Math.min(0.4, cur.y + 0.1), cur.z * 0.5 + dz / l * kbs);
-        g.e.hasImpulse = true;
         Sfx.play(SoundEvents.PLAYER_HURT, 1.0f, 1.0f);
         if (g.e.getHealth() <= 0) {
             g.respawnAt = System.currentTimeMillis() + 2500;
