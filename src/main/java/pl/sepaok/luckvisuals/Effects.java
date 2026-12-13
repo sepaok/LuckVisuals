@@ -62,7 +62,10 @@ public final class Effects {
     }
 
     private static void add(Minecraft mc, ParticleOptions o, double x, double y, double z, double vx, double vy, double vz) {
-        if (mc.level != null) mc.level.addParticle(o, x, y, z, vx, vy, vz);
+        if (mc.level == null) return;
+        double k = Modules.PERFORMANCE.n("particles").value;
+        if (k < 0.99 && RNG.nextDouble() > k) return;
+        mc.level.addParticle(o, x, y, z, vx, vy, vz);
     }
 
     // ───────── zdarzenia ─────────

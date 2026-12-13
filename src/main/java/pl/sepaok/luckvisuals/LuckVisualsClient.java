@@ -2,6 +2,13 @@ package pl.sepaok.luckvisuals;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import com.mojang.brigadier.CommandDispatcher;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.network.chat.Component;
+import pl.sepaok.luckvisuals.fx.Ghost;
+import pl.sepaok.luckvisuals.gui.HudEditorScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
@@ -24,6 +31,8 @@ import pl.sepaok.luckvisuals.module.CombatState;
 public class LuckVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "luckvisuals";
     private static KeyMapping openGui;
+    private static KeyMapping openHud;
+    private static volatile int pendingScreen = 0; // 1 = GUI, 2 = edytor HUD
 
     @Override
     public void onInitializeClient() {
@@ -33,12 +42,25 @@ public class LuckVisualsClient implements ClientModInitializer {
         openGui = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.luckvisuals.gui", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
 
+        openHud = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.hud", InputConstants.Type.KEYSYM, InputConstants.KEY_RCONTROL, category));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGui.consumeClick()) {
                 if (client.screen == null) client.setScreen(new ClickGuiScreen());
             }
+            while (openHud.consumeClick()) {
+                if (client.screen == null) client.setScreen(new HudEditorScreen());
+            }
+            if (pendingScreen != 0 && client.screen == null) {
+                client.setScreen(pendingScreen == 1 ? new ClickGuiScreen() : new HudEditorScreen());
+                pendingScreen = 0;
+            }
             Effects.tick(client);
+            Ghost.tick(client);
         });
+
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> registerCommands(dispatcher));
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HudRenderer::render);
@@ -52,7 +74,12 @@ public class LuckVisualsClient implements ClientModInitializer {
             if (level instanceof ClientLevel && entity instanceof LivingEntity le) {
                 boolean crit = player.fallDistance > 0.0F && !player.onGround() && !player.onClimbable()
                         && !player.isInWater() && !player.hasEffect(MobEffects.BLINDNESS) && !player.isPassenger();
-                Effects.onHit(Minecraft.getInstance(), le, crit);
+                Minecraft mc = Minecraft.getInstance();
+                Effects.onHit(mc, le, crit);
+                if (Ghost.isGhost(le)) {
+                    Ghost.hit(mc, player, le, crit);
+                    return InteractionResult.FAIL; // fałszywy gracz – nie wysyłamy ataku na serwer
+                }
             }
             return InteractionResult.PASS;
         });
@@ -64,5 +91,26 @@ public class LuckVisualsClient implements ClientModInitializer {
                 ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> DeathOverlay.render(g));
             }
         });
+    }
+
+    private static void say(FabricClientCommandSource src, String msg) {
+        src.sendFeedback(Component.literal("§a[Luck] §f" + msg));
+    }
+
+    private static void registerCommands(CommandDispatcher<FabricClientCommandSource> d) {
+        d.register(ClientCommandManager.literal("luck")
+                .executes(ctx -> {
+                    say(ctx.getSource(), "/luck ghost [armor|remove|walk|respawn|look]  •  /luck hud  •  /luck gui");
+                    return 1;
+                })
+                .then(ClientCommandManager.literal("gui").executes(ctx -> { pendingScreen = 1; return 1; }))
+                .then(ClientCommandManager.literal("hud").executes(ctx -> { pendingScreen = 2; return 1; }))
+                .then(ClientCommandManager.literal("ghost")
+                        .executes(ctx -> { Ghost.spawn(Minecraft.getInstance(), false); say(ctx.getSource(), "Ghost zrespiony – możesz go bić."); return 1; })
+                        .then(ClientCommandManager.literal("armor").executes(ctx -> { Ghost.spawn(Minecraft.getInstance(), true); say(ctx.getSource(), "Ghost w zbroi zrespiony."); return 1; }))
+                        .then(ClientCommandManager.literal("remove").executes(ctx -> { Ghost.clear(); say(ctx.getSource(), "Usunięto wszystkie duchy."); return 1; }))
+                        .then(ClientCommandManager.literal("walk").executes(ctx -> { Ghost.walk = !Ghost.walk; say(ctx.getSource(), "Chodzenie: " + (Ghost.walk ? "włączone" : "wyłączone")); return 1; }))
+                        .then(ClientCommandManager.literal("respawn").executes(ctx -> { Ghost.autoRespawn = !Ghost.autoRespawn; say(ctx.getSource(), "Auto-respawn: " + (Ghost.autoRespawn ? "włączony" : "wyłączony")); return 1; }))
+                        .then(ClientCommandManager.literal("look").executes(ctx -> { Ghost.lookAt = !Ghost.lookAt; say(ctx.getSource(), "Patrzenie na ciebie: " + (Ghost.lookAt ? "włączone" : "wyłączone")); return 1; }))));
     }
 }

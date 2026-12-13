@@ -4,7 +4,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
-import pl.sepaok.luckvisuals.Draw;
+import pl.sepaok.luckvisuals.module.Modules;
 
 import java.util.Arrays;
 
@@ -14,6 +14,9 @@ public final class Fx3D {
 
     private static double cx, cy, cz, fx, fy, fz, rx, ry, rz, ux, uy, uz, focal;
     private static int W, H;
+    private static int maxDots = 2200;
+    private static boolean glowOn = true;
+    private static double farDist2 = 1e9;
 
     private static long[] keys = new long[4096];
     private static float[] sx = new float[4096], sy = new float[4096], rad = new float[4096];
@@ -33,7 +36,22 @@ public final class Fx3D {
         double fov = Math.toRadians(mc.options.fov().get());
         focal = (H / 2.0) / Math.tan(fov / 2.0);
         n = 0;
+        maxDots = Modules.PERFORMANCE.n("max_dots").i();
+        glowOn = Modules.PERFORMANCE.b("glow").value && Modules.PERFORMANCE.m("quality").index > 0;
+        double fd = Modules.PERFORMANCE.n("far_dist").value;
+        farDist2 = Modules.PERFORMANCE.b("cull_far").value ? fd * fd : 1e18;
     }
+
+    /** Krok próbkowania siatek zależny od jakości (Low = co 3. punkt, Ultra = wszystkie). */
+    public static int stride() { return Math.max(1, 4 - Modules.PERFORMANCE.m("quality").index); }
+
+    /** Czy punkt świata jest dość blisko, by go rysować. */
+    public static boolean near(double x, double y, double z) {
+        double dx = x - cx, dy = y - cy, dz = z - cz;
+        return dx * dx + dy * dy + dz * dz < farDist2;
+    }
+
+    public static boolean full() { return n >= maxDots; }
 
     private static final double[] P = new double[3];
 
@@ -49,7 +67,7 @@ public final class Fx3D {
 
     /** Dodaje okrągłą kropkę o rozmiarze (w metrach) w punkcie świata. */
     public static void dot(double x, double y, double z, double size, int rgb, double glowAmt) {
-        if (!project(x, y, z)) return;
+        if (n >= maxDots || !project(x, y, z)) return;
         if (n >= keys.length) grow();
         float r = (float) Math.max(0.9, size * focal / P[2] / 2.0);
         sx[n] = (float) P[0]; sy[n] = (float) P[1]; rad[n] = r; col[n] = 0xFF000000 | (rgb & 0xFFFFFF); glow[n] = (float) glowAmt;
@@ -73,31 +91,32 @@ public final class Fx3D {
         rad = Arrays.copyOf(rad, s); col = Arrays.copyOf(col, s); glow = Arrays.copyOf(glow, s);
     }
 
-    /** Sortuje od najdalszych i rysuje okrągłe kropki z miękką poświatą. */
+    /** Sortuje od najdalszych i rysuje; kropki rysowane minimalną liczbą wywołań fill. */
     public static void flush(GuiGraphics g) {
-        Arrays.sort(keys, 0, n);
+        if (n > 1) Arrays.sort(keys, 0, n);
         for (int k = n - 1; k >= 0; k--) {
             int i = (int) (keys[k] & 0xFFFFFFFFL);
             float r = rad[i];
-            if (glow[i] > 0.01f && r > 1.2f) {
-                float gr = r * (1.8f + glow[i]);
-                int a = (int) Math.min(70, 26 * glow[i] + 10);
-                disc(g, sx[i], sy[i], gr, (a << 24) | (col[i] & 0xFFFFFF));
+            float x = sx[i], y = sy[i];
+            if (glowOn && glow[i] > 0.05f && r > 1.4f) {
+                float gr = r * (1.7f + glow[i] * 0.6f);
+                int a = (int) Math.min(60, 16 * glow[i] + 8);
+                int gx = Math.round(x - gr), gy = Math.round(y - gr), gs = Math.max(2, Math.round(gr * 2));
+                g.fill(gx, gy, gx + gs, gy + gs, (a << 24) | (col[i] & 0xFFFFFF));
             }
-            disc(g, sx[i], sy[i], r, col[i]);
+            if (r < 2.4f) {
+                int x1 = Math.round(x - r), y1 = Math.round(y - r), sz = Math.max(1, Math.round(r * 2));
+                g.fill(x1, y1, x1 + sz, y1 + sz, col[i]);
+            } else {
+                // „okrągła” kropka z dwóch prostokątów (krzyż) + jasny środek – 3 wywołania zamiast kilkunastu
+                int ri = Math.round(r), c = col[i];
+                int cxp = Math.round(x), cyp = Math.round(y);
+                int in = Math.max(1, Math.round(r * 0.3f));
+                g.fill(cxp - ri, cyp - ri + in, cxp + ri, cyp + ri - in, c);
+                g.fill(cxp - ri + in, cyp - ri, cxp + ri - in, cyp + ri, c);
+            }
         }
         n = 0;
-    }
-
-    private static void disc(GuiGraphics g, float x, float y, float r, int c) {
-        if (r < 1.6f) {
-            int x1 = Math.round(x - r), y1 = Math.round(y - r);
-            int s = Math.max(1, Math.round(r * 2));
-            g.fill(x1, y1, x1 + s, y1 + s, c);
-            return;
-        }
-        int d = Math.round(r * 2);
-        Draw.rrect(g, Math.round(x - r), Math.round(y - r), d, d, Math.round(r), c);
     }
 
     public static int shade(int rgb, double k) {

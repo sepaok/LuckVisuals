@@ -43,6 +43,7 @@ public final class Cosmetics {
         if (mc.options.getCameraType().isFirstPerson()) return;
         init();
         Fx3D.begin(g, mc);
+        if (!Fx3D.near(p.getX(), p.getY(), p.getZ())) return;
 
         double px = Mth.lerp(partial, p.xo, p.getX()), py = Mth.lerp(partial, p.yo, p.getY()), pz = Mth.lerp(partial, p.zo, p.getZ());
         double now = System.currentTimeMillis() / 1000.0;
@@ -66,8 +67,9 @@ public final class Cosmetics {
         double top = py + p.getBbHeight() * (sneak ? 0.96 : 1.0) + m.n("height").value + bob;
         int main = Palette.rgb(m.m("color").index, phase);
         double cs = Math.cos(yaw + spin), sn = Math.sin(yaw + spin);
-        double size = 0.05 * sc * 0.9;
-        for (int i = 0; i < mesh.n; i++) {
+        int st = Fx3D.stride();
+        double size = 0.05 * sc * 0.9 * (1 + 0.25 * (st - 1));
+        for (int i = 0; i < mesh.n; i += st) {
             double lx = mesh.x[i] * sc, ly = mesh.y[i] * sc, lz = mesh.z[i] * sc;
             // obrót wokół osi Y (kierunek patrzenia)
             double wx = lx * cs - lz * sn, wz = lx * sn + lz * cs;
@@ -89,7 +91,8 @@ public final class Cosmetics {
         double fwx = -Math.sin(bodyYaw), fwz = Math.cos(bodyYaw);
         double rtx = -Math.cos(bodyYaw), rtz = -Math.sin(bodyYaw);
         double bx = px - fwx * 0.18, bz = pz - fwz * 0.18;
-        double size = 0.05 * sc;
+        int st = Fx3D.stride();
+        double size = 0.05 * sc * (1 + 0.25 * (st - 1));
 
         for (int side = -1; side <= 1; side += 2) {
             if (style == 0 || style == 1) {
@@ -98,7 +101,7 @@ public final class Cosmetics {
                 double ca = Math.cos(ang), sa = Math.sin(ang);
                 double tilt = 0.35 + fold * 0.8; // skrzydła lekko odchylone do tyłu
                 double ct = Math.cos(tilt), st = Math.sin(tilt);
-                for (int i = 0; i < w.n; i++) {
+                for (int i = 0; i < w.n; i += st) {
                     double lx = w.x[i] * sc * span, ly = w.y[i] * sc, lz = w.z[i] * sc;
                     if (w.part[i] == 1 || true) {
                         double rx = lx * ca - ly * sa, ry = lx * sa + ly * ca;

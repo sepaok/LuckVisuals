@@ -54,14 +54,24 @@ public final class Draw {
         }
     }
 
-    /** Szklany panel HUD zgodny z ustawieniami HUD Style. */
+    /** Panel HUD zgodny z ustawieniami HUD Style (Glass / Solid / Outline / Neon). */
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
         int r = Style.radius();
-        if (Style.shadow()) shadow(g, x, y, w, h, r);
+        int mode = Style.panelMode();
+        if (Style.shadow() && mode != 2) shadow(g, x, y, w, h, r);
         int a = (int) (255 * Style.opacity());
-        rrect(g, x, y, w, h, r, (a << 24) | 0x070C09);
-        if (Style.sheen()) rrect(g, x + 1, y + 1, w - 2, Math.max(2, h / 2), Math.max(0, r - 1), 0x0F7CFFB0);
-        if (Style.border()) outline(g, x, y, w, h, r, Theme.accentSoft(0x60));
+        int border = Style.animBorder() ? (0xFF000000 | Palette.rgb(8 + 8, Palette.phase())) : Theme.accentSoft(0x60);
+        switch (mode) {
+            case 1: rrect(g, x, y, w, h, r, 0xFF0B130E); break;
+            case 2: rrect(g, x, y, w, h, r, ((a / 3) << 24) | 0x070C09); break;
+            case 3:
+                rrect(g, x - 1, y - 1, w + 2, h + 2, r + 1, Theme.accentSoft(0x22));
+                rrect(g, x, y, w, h, r, (a << 24) | 0x040806);
+                break;
+            default: rrect(g, x, y, w, h, r, (a << 24) | 0x070C09);
+        }
+        if (Style.sheen() && mode != 1) rrect(g, x + 1, y + 1, w - 2, Math.max(2, h / 2), Math.max(0, r - 1), 0x0F7CFFB0);
+        if (Style.border() || mode >= 2) outline(g, x, y, w, h, r, mode == 3 ? Theme.accent() : border);
         if (Style.bar()) rrect(g, x + 3, y + 4, 2, Math.max(2, h - 8), 1, Theme.accent());
     }
 

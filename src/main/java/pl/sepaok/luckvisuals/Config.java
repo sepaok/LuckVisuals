@@ -26,6 +26,7 @@ public final class Config {
                 }
                 root.add(m.id, o);
             }
+            root.add("_hud", HudLayout.toJson());
             Files.writeString(path(), GSON.toJson(root));
         } catch (Exception ignored) {}
     }
@@ -35,6 +36,7 @@ public final class Config {
             Path p = path();
             if (!Files.exists(p)) return;
             JsonObject root = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+            if (root.has("_hud")) HudLayout.fromJson(root.getAsJsonObject("_hud"));
             for (Module m : Modules.ALL) {
                 if (!root.has(m.id)) continue;
                 JsonObject o = root.getAsJsonObject(m.id);

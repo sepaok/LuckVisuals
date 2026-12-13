@@ -147,6 +147,7 @@ public final class Shark {
     }
 
     // ───────── stan animacji ─────────
+    private static long[] bk; private static float[] bx, by, bs; private static int[] bc;
     private static boolean active;
     private static long start;
     private static long durationMs;
@@ -254,17 +255,17 @@ public final class Shark {
         boolean natural = m.m("color").index == 0;
         int accent = Theme.accentRgb();
 
-        long[] keys = new long[count + 600];
-        float[] sxs = new float[keys.length], sys = new float[keys.length];
-        int[] cols = new int[keys.length];
-        float[] sizes = new float[keys.length];
+        int need = count + 600;
+        if (bk == null || bk.length < need) { bk = new long[need]; bx = new float[need]; by = new float[need]; bc = new int[need]; bs = new float[need]; }
+        long[] keys = bk; float[] sxs = bx, sys = by; int[] cols = bc; float[] sizes = bs;
         int n = 0;
+        int stride = Math.max(1, 3 - Modules.PERFORMANCE.m("quality").index);
 
         double lx0 = 0.35, ly0 = 0.85, lz0 = 0.40;
         double ll = Math.sqrt(lx0 * lx0 + ly0 * ly0 + lz0 * lz0);
         lx0 /= ll; ly0 /= ll; lz0 /= ll;
 
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < count; i += stride) {
             double x = mx[i], y = my[i], z = mz[i];
             double nxx = nx[i], nyy = ny[i], nzz = nz[i];
             int p = part[i];
@@ -305,7 +306,7 @@ public final class Shark {
                 base = Theme.mix(0xFF000000 | base, 0xFF000000 | accent, 0.55f);
             }
             int rgb = shade(base & 0xFFFFFF, br);
-            float size = (float) (SPACING * sc * focal / zc * 1.35);
+            float size = (float) (SPACING * sc * focal / zc * 1.35 * (stride > 1 ? 1.0 + 0.3 * stride : 1.0));
             if (p == TOOTH_U || p == TOOTH_L) size *= 0.8f;
             keys[n] = ((long) (zc * 1000) << 32) | n;
             sxs[n] = sx; sys[n] = sy; cols[n] = 0xFF000000 | rgb; sizes[n] = size;

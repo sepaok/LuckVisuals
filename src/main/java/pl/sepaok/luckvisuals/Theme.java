@@ -6,7 +6,7 @@ import pl.sepaok.luckvisuals.module.Modules;
 public final class Theme {
     private Theme() {}
 
-    private static final int[] ACCENTS = {0x39E07A, 0x9BE03A, 0x5CF0C0, 0x2FBF5F, 0x2ED3B7};
+    private static final int[] ACCENTS = {0x39E07A, 0x9BE03A, 0x5CF0C0, 0x2FBF5F, 0x2ED3B7, 0x3AA8FF, 0xA66CFF, 0xFFB23A, 0xFF5C8A};
 
     public static int accentRgb() { return ACCENTS[Modules.CLICK_GUI.m("accent").index % ACCENTS.length]; }
     public static int accent() { return 0xFF000000 | accentRgb(); }

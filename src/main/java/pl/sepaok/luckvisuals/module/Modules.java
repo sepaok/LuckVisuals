@@ -25,10 +25,17 @@ public final class Modules {
             .num("scale", "Rozmiar", 1.0, 0.5, 3.0, 0.1).color("color", "Kolor", 0);
     public static final Module HIT_BUBBLES = m("hit_bubbles", "Hit Bubbles", Category.COMBAT, "Lekkie, unoszące się iskry po trafieniu.", true)
             .num("count", "Ilość", 6, 1, 20, 1).num("speed", "Prędkość", 0.06, 0.01, 0.2, 0.01);
-    public static final Module TARGET_ESP = m("target_esp", "Target ESP", Category.COMBAT, "Aura z cząsteczek wokół bitego celu.", true)
+    public static final Module TARGET_ESP = m("target_esp", "Target ESP", Category.COMBAT, "Aura z cząsteczek wokół bitego celu.", false)
             .mode("mode", "Tryb", 0, "Ring", "Helix", "Orbit", "Halo")
             .num("radius", "Promień", 0.7, 0.3, 2.0, 0.1).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
             .num("points", "Punkty", 3, 1, 10, 1).color("color", "Kolor", 0);
+    public static final Module TARGET_AURA = m("target_aura", "Target Aura", Category.COMBAT, "Świecąca aura 3D na celu, gdy na niego celujesz lub go bijesz.", true)
+            .mode("style", "Styl", 0, "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
+            .bool("aim", "Gdy celujesz", true).bool("hit", "Po trafieniu", true)
+            .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
+            .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.4, 0.0, 3.0, 0.2)
+            .num("layers", "Warstwy", 2, 1, 3, 1).bool("sweep", "Jasny łuk", true).bool("ticks", "Znaczniki run", true)
+            .color("color", "Kolor", 0).color("color2", "Kolor 2", 3);
     public static final Module KILL_EFFECT = m("kill_effect", "Kill Effect", Category.COMBAT, "Efekt po zabiciu celu.", true)
             .mode("style", "Styl", 0, "Burst", "Spiral", "Totem", "Souls", "Shockwave")
             .num("count", "Ilość", 40, 10, 120, 5).num("speed", "Prędkość", 1.0, 0.3, 3.0, 0.1)
@@ -53,7 +60,8 @@ public final class Modules {
     public static final Module HUD_STYLE = m("hud_style", "HUD Style", Category.HUD, "Wspólny wygląd paneli HUD.", true).always()
             .num("scale", "Skala", 1.0, 0.7, 1.6, 0.05).num("opacity", "Przezroczystość", 0.85, 0.3, 1.0, 0.05)
             .num("radius", "Zaokrąglenie", 4, 0, 8, 1).bool("border", "Obramowanie", true)
-            .bool("shadow", "Cień", true).bool("bar", "Pasek akcentu", true).bool("sheen", "Połysk", true);
+            .bool("shadow", "Cień", true).bool("bar", "Pasek akcentu", true).bool("sheen", "Połysk", true)
+            .mode("panel", "Panel", 0, "Glass", "Solid", "Outline", "Neon").bool("rainbow_border", "Animowana ramka", false);
     public static final Module WATERMARK = m("watermark", "Watermark", Category.HUD, "Nazwa moda i informacje o grze.", true)
             .mode("style", "Styl", 0, "Full", "Compact", "Minimal").mode("position", "Pozycja", 0, "Lewy górny", "Prawy górny")
             .bool("fps", "FPS", true).bool("ping", "Ping", true).bool("time", "Godzina", false).bool("server", "Serwer", false);
@@ -129,18 +137,23 @@ public final class Modules {
 
     // ───────── CLIENT ─────────
     public static final Module CLICK_GUI = m("click_gui", "Click GUI", Category.CLIENT, "Wygląd menu i kolor akcentu całego moda.", true).always()
-            .mode("accent", "Akcent", 0, "Emerald", "Lime", "Mint", "Forest", "Teal")
+            .mode("accent", "Akcent", 0, "Emerald", "Lime", "Mint", "Forest", "Teal", "Sky", "Violet", "Amber", "Rose")
             .bool("blur", "Rozmyte tło", true).num("dim", "Przyciemnienie", 0.45, 0.0, 0.9, 0.05)
             .bool("tooltips", "Podpowiedzi", true).bool("click_sound", "Dźwięk kliknięcia", true).bool("credit", "Podpis autora", true);
+    public static final Module PERFORMANCE = m("performance", "Performance", Category.CLIENT, "Optymalizacja efektów 3D i cząsteczek (mniej FPS-ów traconych na ozdoby).", true).always()
+            .mode("quality", "Jakość efektów 3D", 1, "Low", "Medium", "High", "Ultra")
+            .num("max_dots", "Limit kropek / klatkę", 2200, 300, 8000, 100)
+            .bool("glow", "Poświata kropek", true).num("particles", "Mnożnik cząsteczek", 1.0, 0.1, 1.0, 0.1)
+            .bool("cull_far", "Ukrywaj dalekie efekty", true).num("far_dist", "Dystans [m]", 24, 8, 64, 2);
     public static final Module DEATH = m("death", "Death Screen", Category.CLIENT, "Własny baner na ekranie śmierci.", true)
             .mode("text", "Napis", 0, "GAME OVER", "WASTED", "ELIMINATED").num("scale", "Rozmiar", 3, 1.5, 5, 0.25)
             .num("intensity", "Przyciemnienie", 0.6, 0.0, 1.0, 0.05).num("band", "Wysokość pasa", 46, 30, 90, 2)
             .bool("coords", "Pokaż koordynaty", true);
 
     public static final List<Module> ALL = List.of(
-            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP,
+            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
             JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, JUMP_SEAL, ATMOSPHERE,
             HAT, WINGS, ORBITALS,
-            HIT_SOUND, CLICK_GUI, DEATH);
+            HIT_SOUND, CLICK_GUI, PERFORMANCE, DEATH);
 }

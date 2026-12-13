@@ -36,6 +36,7 @@ public final class HudRenderer {
         if (mc.player == null || mc.options.hideGui) return;
         float partial = delta.getGameTimeDeltaPartialTick(true);
         Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
+        pl.sepaok.luckvisuals.fx.TargetAura.render(g, mc, partial);
         pl.sepaok.luckvisuals.fx.Cosmetics.render(g, mc, partial);
         pl.sepaok.luckvisuals.fx.Seal.render(g, mc);
         pl.sepaok.luckvisuals.fx.Spirit.render(g, mc);
@@ -47,16 +48,16 @@ public final class HudRenderer {
 
         atmosphere(g, mc, W, H);
         cinematic(g, W, H);
-        if (Modules.WATERMARK.on()) watermark(g, mc, W, col);
-        if (Modules.COORDS.on()) coords(g, mc, W, col);
-        if (Modules.POTIONS.on()) potions(g, mc, W, col);
-        if (Modules.COOLDOWNS.on()) cooldowns(g, mc, W, H);
-        if (Modules.TARGET_HUD.on()) targetHud(g, mc, W, H);
-        if (Modules.COMBO.on()) combo(g, mc, W, H);
+        if (Modules.WATERMARK.on()) { HudLayout.begin(g, "watermark"); watermark(g, mc, W, col); HudLayout.end(g); }
+        if (Modules.COORDS.on()) { HudLayout.begin(g, "coords"); coords(g, mc, W, col); HudLayout.end(g); }
+        if (Modules.POTIONS.on()) { HudLayout.begin(g, "potions"); potions(g, mc, W, col); HudLayout.end(g); }
+        if (Modules.COOLDOWNS.on()) { HudLayout.begin(g, "cooldowns"); cooldowns(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.TARGET_HUD.on()) { HudLayout.begin(g, "target_hud"); targetHud(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.COMBO.on()) { HudLayout.begin(g, "combo"); combo(g, mc, W, H); HudLayout.end(g); }
         if (Modules.HIT_MARKER.on()) hitMarker(g, W, H);
         if (Modules.COOLDOWN_RING.on()) cooldownRing(g, mc, W, H);
         damageNumbers(g, mc, W, H);
-        if (Modules.ISLAND.on()) Island.render(g, mc, W);
+        if (Modules.ISLAND.on()) { HudLayout.begin(g, "island"); Island.render(g, mc, W); HudLayout.end(g); }
         g.pose().popMatrix();
     }
 
@@ -190,6 +191,7 @@ public final class HudRenderer {
         for (String p : parts) w += f.width(p) + 12;
         int h = 18;
         int[] pos = place(col, m.m("position").index == 1, W, w, h);
+        HudLayout.bounds("watermark", pos[0], pos[1], w, h);
         Draw.panel(g, pos[0], pos[1], w, h);
         int x = pos[0] + 10;
         g.drawString(f, brand, x, pos[1] + 5, Theme.accent(), true);
@@ -212,6 +214,7 @@ public final class HudRenderer {
         if (dir != null) w = Math.max(w, f.width(dir) + 18);
         int h = dir != null ? 30 : 18;
         int[] p = place(col, m.m("position").index == 1, W, w, h);
+        HudLayout.bounds("coords", p[0], p[1], w, h);
         Draw.panel(g, p[0], p[1], w, h);
         g.drawString(f, pos, p[0] + 10, p[1] + 5, Theme.TEXT, true);
         if (dir != null) g.drawString(f, dir, p[0] + 10, p[1] + 17, Theme.TEXT_DIM, true);
@@ -250,6 +253,7 @@ public final class HudRenderer {
         int rh = bars ? 16 : 12;
         int h = 20 + rows.size() * rh;
         int[] p = place(col, m.m("position").index == 1, W, w, h);
+        HudLayout.bounds("potions", p[0], p[1], w, h);
         Draw.panel(g, p[0], p[1], w, h);
         g.drawString(f, "Potions", p[0] + 10, p[1] + 5, Theme.accent(), true);
         int ry = p[1] + 18;
@@ -274,6 +278,7 @@ public final class HudRenderer {
         int w = 112, h = 20 + rows.size() * 15;
         boolean right = m.m("position").index == 0;
         int x = right ? W - w - 6 : 6, y = H - h - 40;
+        HudLayout.bounds("cooldowns", x, y, w, h);
         Draw.panel(g, x, y, w, h);
         g.drawString(f, "Cooldowns", x + 10, y + 5, Theme.accent(), true);
         int ry = y + 18;
@@ -302,6 +307,7 @@ public final class HudRenderer {
             case 2: x = W - w - 6; y = H / 2 - h / 2; break;
             default: x = W / 2 + 30; y = H / 2 - h / 2;
         }
+        HudLayout.bounds("target_hud", x, y, w, h);
         Draw.panel(g, x, y, w, h);
         float hp = t.getHealth(), max = Math.max(1f, t.getMaxHealth());
         float frac = hp / max;
@@ -364,12 +370,14 @@ public final class HudRenderer {
         String t = c + (m.m("style").index == 0 ? " COMBO" : "x");
         int y = H / 2 + 26;
         if (m.m("style").index == 1) {
+            HudLayout.bounds("combo", W / 2 - (int) (f.width(t) * 1.3f / 2f), y, (int) (f.width(t) * 1.3f), 12);
             float pulse = 1f + 0.25f * Math.max(0f, 1f - (System.currentTimeMillis() % 1000) / 200f);
             Draw.scaledText(g, f, t, W / 2f - f.width(t) * 1.3f / 2f, y, 1.3f, Theme.accent(), true);
             return;
         }
         int w = f.width(t) + 22, h = m.b("bar").value ? 20 : 18;
         int x = W / 2 - w / 2;
+        HudLayout.bounds("combo", x, y, w, h);
         Draw.panel(g, x, y, w, h);
         g.drawString(f, t, x + 11, y + 5, Theme.accent(), true);
         if (m.b("bar").value) Draw.bar(g, x + 10, y + 15, w - 20, 2, CombatState.comboTimeLeft(), Theme.accentDim());

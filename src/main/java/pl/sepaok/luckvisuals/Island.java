@@ -39,6 +39,7 @@ public final class Island {
         g.pose().scale(sc, sc);
         int w = Math.round(width), h = Math.round(height);
         int x = cx - w / 2;
+        HudLayout.bounds("island", Math.round(x * sc), Math.round(y * sc), Math.round(w * sc), Math.round(h * sc));
         Draw.shadow(g, x, y, w, h, h / 2);
         Draw.rrect(g, x, y, w, h, h / 2, 0xFF040706);
         Draw.outline(g, x, y, w, h, h / 2, Theme.accentSoft(0x55));

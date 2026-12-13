@@ -11,5 +11,7 @@ public final class Style {
     public static boolean border() { return Modules.HUD_STYLE.b("border").value; }
     public static boolean shadow() { return Modules.HUD_STYLE.b("shadow").value; }
     public static boolean bar() { return Modules.HUD_STYLE.b("bar").value; }
+    public static int panelMode() { return Modules.HUD_STYLE.m("panel").index; }
+    public static boolean animBorder() { return Modules.HUD_STYLE.b("rainbow_border").value; }
     public static boolean sheen() { return Modules.HUD_STYLE.b("sheen").value; }
 }

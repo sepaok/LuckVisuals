@@ -108,6 +108,12 @@ public class ClickGuiScreen extends Screen {
         g.drawString(font, "VISUALS", 20 + 52, 12, Theme.accentDim(), false);
         g.drawString(font, "LPM: włącz   PPM: ustawienia   kółko: przewijanie", 20 + 52, 24, Theme.TEXT_DIM, false);
 
+        // przycisk edytora HUD
+        boolean hb = mx >= width - 330 && mx < width - 212 && my >= 12 && my < 34;
+        Draw.rrect(g, width - 330, 12, 118, 22, 11, hb ? 0xFF18291F : 0xE6090F0B);
+        Draw.outline(g, width - 330, 12, 118, 22, 11, hb ? Theme.accent() : Theme.accentSoft(0x55));
+        Draw.centered(g, font, "Edytuj HUD", width - 271, 19, hb ? Theme.TEXT : Theme.TEXT_DIM, false);
+
         // pole wyszukiwania
         Draw.shadow(g, width - 200, 12, 176, 22, 11);
         Draw.rrect(g, width - 200, 12, 176, 22, 11, 0xE6090F0B);
@@ -277,6 +283,11 @@ public class ClickGuiScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x(), my = event.y();
         int btn = event.button();
+        if (event.button() == 0 && mx >= width - 330 && mx < width - 212 && my >= 12 && my < 34) {
+            clickSound();
+            net.minecraft.client.Minecraft.getInstance().setScreen(new HudEditorScreen());
+            return true;
+        }
         // pole wyszukiwania
         if (mx >= width - 200 && mx < width - 24 && my >= 12 && my < 34) {
             search.setFocused(true);
