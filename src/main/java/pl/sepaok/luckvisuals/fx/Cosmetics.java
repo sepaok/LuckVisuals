@@ -91,8 +91,8 @@ public final class Cosmetics {
         double fwx = -Math.sin(bodyYaw), fwz = Math.cos(bodyYaw);
         double rtx = -Math.cos(bodyYaw), rtz = -Math.sin(bodyYaw);
         double bx = px - fwx * 0.18, bz = pz - fwz * 0.18;
-        int st = Fx3D.stride();
-        double size = 0.05 * sc * (1 + 0.25 * (st - 1));
+        int stp = Fx3D.stride();
+        double size = 0.05 * sc * (1 + 0.25 * (stp - 1));
 
         for (int side = -1; side <= 1; side += 2) {
             if (style == 0 || style == 1) {
@@ -101,7 +101,7 @@ public final class Cosmetics {
                 double ca = Math.cos(ang), sa = Math.sin(ang);
                 double tilt = 0.35 + fold * 0.8; // skrzydła lekko odchylone do tyłu
                 double ct = Math.cos(tilt), st = Math.sin(tilt);
-                for (int i = 0; i < w.n; i += st) {
+                for (int i = 0; i < w.n; i += stp) {
                     double lx = w.x[i] * sc * span, ly = w.y[i] * sc, lz = w.z[i] * sc;
                     if (w.part[i] == 1 || true) {
                         double rx = lx * ca - ly * sa, ry = lx * sa + ly * ca;
