@@ -2,7 +2,6 @@ package pl.sepaok.luckvisuals.fx;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -25,7 +24,7 @@ public final class Ghost {
     private Ghost() {}
 
     private static final class G {
-        RemotePlayer e;
+        GhostPlayer e;
         Vec3 kb = Vec3.ZERO;
         int invuln, deadTicks;
         long respawnAt;
@@ -35,6 +34,7 @@ public final class Ghost {
 
     private static final List<G> ghosts = new ArrayList<>();
     private static int counter = 0;
+    public static final String NAME = "xry8";
     public static boolean walk = false, autoRespawn = true, lookAt = true;
 
     public static boolean isGhost(Entity e) {
@@ -62,8 +62,8 @@ public final class Ghost {
 
     private static void make(Minecraft mc, G g) {
         Player p = mc.player;
-        GameProfile prof = new GameProfile(UUID.randomUUID(), "Ghost");
-        RemotePlayer e = new RemotePlayer(mc.level, prof);
+        GameProfile prof = new GameProfile(UUID.randomUUID(), NAME);
+        GhostPlayer e = new GhostPlayer(mc.level, prof);
         e.setId(-(1000 + (counter++)));
         e.setPos(g.sx, g.sy, g.sz);
         e.snapTo(g.sx, g.sy, g.sz, p.getYRot() + 180f, 0f);
@@ -98,7 +98,9 @@ public final class Ghost {
         double dx = g.e.getX() - p.getX(), dz = g.e.getZ() - p.getZ();
         double l = Math.max(0.001, Math.hypot(dx, dz));
         double kbs = 0.4 + (p.isSprinting() ? 0.5 : 0.0);
-        g.kb = new Vec3(dx / l * kbs, g.e.onGround() ? 0.36 : 0.1, dz / l * kbs);
+        Vec3 cur = g.e.getDeltaMovement();
+        g.e.setDeltaMovement(cur.x * 0.5 + dx / l * kbs, g.e.onGround() ? 0.36 : Math.min(0.4, cur.y + 0.1), cur.z * 0.5 + dz / l * kbs);
+        g.e.hasImpulse = true;
         Sfx.play(SoundEvents.PLAYER_HURT, 1.0f, 1.0f);
         if (g.e.getHealth() <= 0) {
             g.respawnAt = System.currentTimeMillis() + 2500;
@@ -125,15 +127,9 @@ public final class Ghost {
                 }
                 continue;
             }
-            // fizyka: odrzut + grawitacja (zdalne byty nie mają własnej fizyki po stronie klienta)
-            Vec3 v = g.kb;
-            if (walk) v = v.add(Math.cos(now / 900.0) * 0.06 * Math.cos(Math.toRadians(g.e.yBodyRot)), 0, Math.cos(now / 900.0) * 0.06 * Math.sin(Math.toRadians(g.e.yBodyRot)));
-            if (!g.e.onGround() || v.y > 0) v = new Vec3(v.x, (v.y - 0.08) * 0.98, v.z); else v = new Vec3(v.x, -0.0784, v.z);
-            g.e.move(MoverType.SELF, v);
-            double fr = g.e.onGround() ? 0.55 : 0.91;
-            g.kb = new Vec3(v.x * fr, v.y, v.z * fr);
-            if (Math.abs(g.kb.x) < 0.003) g.kb = new Vec3(0, g.kb.y, g.kb.z);
-            if (Math.abs(g.kb.z) < 0.003) g.kb = new Vec3(g.kb.x, g.kb.y, 0);
+            // fizyka liczy sam silnik (GhostPlayer.isEffectiveAi); tu tylko opcjonalne chodzenie na boki
+            if (walk) { g.e.setSpeed(0.1f); g.e.xxa = (float) Math.sin(now / 900.0) * 0.9f; }
+            else { g.e.xxa = 0f; g.e.zza = 0f; }
             if (lookAt) {
                 double dx = mc.player.getX() - g.e.getX(), dz = mc.player.getZ() - g.e.getZ();
                 float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
