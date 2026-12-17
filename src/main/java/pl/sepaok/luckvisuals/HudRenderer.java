@@ -158,14 +158,14 @@ public final class HudRenderer {
             int c0 = a << 24, c1 = 0;
             g.fillGradient(0, 0, W, edge, c0, c1);
             g.fillGradient(0, H - edge, W, H, c1, c0);
-            // boki: pionowe pasy przez cienkie kolumny
-            int steps = Math.max(8, edge / 3);
+            // boki: 12 pasów zamiast setek cienkich kolumn
+            int steps = 12, sw = Math.max(1, edge / steps);
             for (int i = 0; i < steps; i++) {
                 float f = 1f - i / (float) steps;
                 int ca = (int) (a * f * f);
-                int x = i * (edge / steps + 1);
-                g.fill(x, 0, x + (edge / steps + 1), H, ca << 24);
-                g.fill(W - x - (edge / steps + 1), 0, W - x, H, ca << 24);
+                int x = i * sw;
+                g.fill(x, 0, x + sw, H, ca << 24);
+                g.fill(W - x - sw, 0, W - x, H, ca << 24);
             }
         }
     }

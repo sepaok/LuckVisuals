@@ -46,12 +46,10 @@ public final class Draw {
         }
     }
 
+    /** Lekki cień: 2 warstwy zamiast 5 (każda warstwa to kilkanaście wywołań fill). */
     public static void shadow(GuiGraphics g, int x, int y, int w, int h, int r) {
-        for (int k = 1; k <= 5; k++) {
-            int a = 0x16 - k * 2;
-            if (a <= 0) break;
-            rrect(g, x - k, y - k + 1, w + 2 * k, h + 2 * k, r + k, a << 24);
-        }
+        rrect(g, x - 1, y, w + 2, h + 2, r + 1, 0x14000000);
+        rrect(g, x - 2, y - 1, w + 4, h + 4, r + 2, 0x0A000000);
     }
 
     /** Panel HUD zgodny z ustawieniami HUD Style (Glass / Solid / Outline / Neon). */
