@@ -38,6 +38,7 @@ public final class HudRenderer {
         Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
         pl.sepaok.luckvisuals.fx.World3D.render(g, mc, partial);
         if (Modules.TARGET_HEALTH.on()) HudMore.targetHealth(g, mc, partial);
+        if (Modules.LYRICS.on()) pl.sepaok.luckvisuals.fx.Lyrics.renderWorld(g, mc);
         float s = Style.scale();
         g.pose().pushMatrix();
         g.pose().scale(s, s);
@@ -55,6 +56,7 @@ public final class HudRenderer {
         if (Modules.COOLDOWNS.on()) { HudLayout.begin(g, "cooldowns"); cooldowns(g, mc, W, H); HudLayout.end(g); }
         if (Modules.TARGET_HUD.on()) { HudLayout.begin(g, "target_hud"); targetHud(g, mc, W, H); HudLayout.end(g); }
         if (Modules.COMBO.on()) { HudLayout.begin(g, "combo"); combo(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.LYRICS.on()) { HudLayout.begin(g, "lyrics"); pl.sepaok.luckvisuals.fx.Lyrics.hud(g, mc, W, H); HudLayout.end(g); }
         if (Modules.KEYSTROKES.on()) { HudLayout.begin(g, "keystrokes"); HudExtras.keystrokes(g, mc, W, H); HudLayout.end(g); }
         if (Modules.ARMOR_HUD.on()) { HudLayout.begin(g, "armor"); HudExtras.armor(g, mc, W, H); HudLayout.end(g); }
         if (Modules.COMPASS.on()) { HudLayout.begin(g, "compass"); HudExtras.compass(g, mc, W, H); HudLayout.end(g); }

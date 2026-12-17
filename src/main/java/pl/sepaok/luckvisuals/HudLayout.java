@@ -34,6 +34,7 @@ public final class HudLayout {
         add("modlist", "Module List", 90, 60);
         add("info", "Info HUD", 110, 44);
         add("health", "Health HUD", 150, 40);
+        add("lyrics", "3D Lyrics (karta)", 140, 40);
         add("notify", "Powiadomienia", 104, 26);
     }
     private static void add(String id, String label, int w, int h) { ELEMENTS.put(id, new El(id, label, w, h)); }
@@ -61,7 +62,7 @@ public final class HudLayout {
         set("combo", W / 2 - 40, H / 2 + 26); set("island", W / 2 - 75, 4);
         set("keystrokes", 6, H - 120); set("armor", W - 56, H / 2 - 50); set("compass", W / 2 - 90, 24);
         set("modlist", W - 94, 40); set("info", 6, 110);
-        set("health", W / 2 - 75, H - 102); set("notify", W - 110, H - 138);
+        set("health", W / 2 - 75, H - 102); set("lyrics", W / 2 - 70, H - 150); set("notify", W - 110, H - 138);
     }
     private static void set(String id, int x, int y) {
         El e = ELEMENTS.get(id);

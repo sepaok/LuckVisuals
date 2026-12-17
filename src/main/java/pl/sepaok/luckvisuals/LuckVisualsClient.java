@@ -54,7 +54,7 @@ public class LuckVisualsClient implements ClientModInitializer {
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.luckvisuals.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(CameraTools::restoreAll);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> { CameraTools.restoreAll(c); pl.sepaok.luckvisuals.lyrics.MediaWatcher.stop(); });
 
         ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> {
             var m = Modules.BLOCK_SHOCKWAVE;
@@ -84,6 +84,7 @@ public class LuckVisualsClient implements ClientModInitializer {
             Effects.tick(client);
             Ghost.tick(client);
             CameraTools.tick(client, zoomKey.isDown());
+            pl.sepaok.luckvisuals.fx.Lyrics.tick();
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> registerCommands(dispatcher));
