@@ -1,5 +1,6 @@
 {
   "key.luckvisuals.gui": "Open Luck Visuals",
   "key.category.luckvisuals.main": "Luck Visuals",
-  "key.luckvisuals.hud": "Open HUD editor"
+  "key.luckvisuals.hud": "Open HUD editor",
+  "key.luckvisuals.zoom": "Zoom"
 }

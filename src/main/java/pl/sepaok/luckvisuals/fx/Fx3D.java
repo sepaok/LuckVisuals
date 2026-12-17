@@ -24,7 +24,14 @@ public final class Fx3D {
     private static float[] glow = new float[4096];
     private static int n;
 
+    private static boolean shared;
+
+    /** Tryb wspólny: wiele efektów rysuje do jednej kolejki, a jedno flush() sortuje wszystko razem. */
+    public static void beginShared(GuiGraphics g, Minecraft mc) { shared = false; begin(g, mc); shared = true; }
+    public static void endShared(GuiGraphics g) { shared = false; flush(g); }
+
     public static void begin(GuiGraphics g, Minecraft mc) {
+        if (shared) return;
         Camera cam = mc.gameRenderer.getMainCamera();
         Vec3 cp = cam.position();
         cx = cp.x; cy = cp.y; cz = cp.z;
@@ -75,6 +82,50 @@ public final class Fx3D {
         n++;
     }
 
+    /** Kropka z przezroczystością (0–255). */
+    public static void dotA(double x, double y, double z, double size, int rgb, int alpha, double glowAmt) {
+        if (n >= maxDots || !project(x, y, z)) return;
+        if (n >= keys.length) grow();
+        float r = (float) Math.max(0.9, size * focal / P[2] / 2.0);
+        sx[n] = (float) P[0]; sy[n] = (float) P[1]; rad[n] = r; col[n] = (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF); glow[n] = (float) glowAmt;
+        keys[n] = ((long) (P[2] * 1000) << 32) | n;
+        n++;
+    }
+
+    /** Odcinek [t0,t1] linii z zadanym krokiem między kropkami (rzadsze kropki = mniej rysowania). */
+    public static void segment(double x1, double y1, double z1, double x2, double y2, double z2, double t0, double t1,
+                               double size, double step, int rgb, double glowAmt) {
+        double l = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) + (z2 - z1) * (z2 - z1)) * (t1 - t0);
+        int steps = Math.max(1, (int) (l / step));
+        for (int i = 0; i <= steps; i++) {
+            double t = t0 + (t1 - t0) * i / steps;
+            dot(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t, size, rgb, glowAmt);
+        }
+    }
+
+    /** Ramka prostopadłościanu (12 krawędzi); corners=true rysuje tylko narożniki. */
+    public static void box(double x0, double y0, double z0, double x1, double y1, double z1,
+                           double size, double step, int rgb, double glowAmt, boolean corners) {
+        double[][] c = {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, {x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}};
+        int[][] e = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+        for (int[] ed : e) {
+            double[] a = c[ed[0]], b = c[ed[1]];
+            if (corners) {
+                segment(a[0], a[1], a[2], b[0], b[1], b[2], 0.0, 0.26, size, step, rgb, glowAmt);
+                segment(a[0], a[1], a[2], b[0], b[1], b[2], 0.74, 1.0, size, step, rgb, glowAmt);
+            } else segment(a[0], a[1], a[2], b[0], b[1], b[2], 0.0, 1.0, size, step, rgb, glowAmt);
+        }
+    }
+
+    public static double camX() { return cx; } public static double camY() { return cy; } public static double camZ() { return cz; }
+    public static double[] fwd() { return new double[]{fx, fy, fz}; }
+    public static double[] right() { return new double[]{rx, ry, rz}; }
+    public static double[] up() { return new double[]{ux, uy, uz}; }
+    public static double screenFocal() { return focal; }
+    public static int screenW() { return W; } public static int screenH() { return H; }
+    /** Ostatni wynik project(): współrzędne ekranu. */
+    public static double lastX() { return P[0]; } public static double lastY() { return P[1]; } public static double lastDepth() { return P[2]; }
+
     /** Linia z kropek między dwoma punktami świata. */
     public static void line(double x1, double y1, double z1, double x2, double y2, double z2, double size, int rgb, double glowAmt) {
         double l = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) + (z2 - z1) * (z2 - z1));
@@ -93,6 +144,7 @@ public final class Fx3D {
 
     /** Sortuje od najdalszych i rysuje; kropki rysowane minimalną liczbą wywołań fill. */
     public static void flush(GuiGraphics g) {
+        if (shared) return;
         if (n > 1) Arrays.sort(keys, 0, n);
         for (int k = n - 1; k >= 0; k--) {
             int i = (int) (keys[k] & 0xFFFFFFFFL);

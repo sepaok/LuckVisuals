@@ -93,13 +93,14 @@ public final class Modules {
             .bool("bar", "Pasek akcentu", true).bool("background", "Tło", true).bool("gradient", "Kolorowy gradient", false);
     public static final Module INFO_HUD = m("info_hud", "Info HUD", Category.HUD, "Prędkość, kąty, czas i biom.", false)
             .mode("position", "Pozycja", 0, "Lewa", "Prawa").bool("speed", "Prędkość", true).bool("angles", "Kąty", true)
-            .bool("time", "Czas w grze", true).bool("biome", "Biom", false);
+            .bool("time", "Czas w grze", true).bool("biome", "Biom", false)
+            .bool("fps", "FPS", false).bool("ping", "Ping", false).bool("nick", "Nick", false).bool("server", "IP serwera", false);
     public static final Module HEALTH_HUD = m("health_hud", "Health HUD", Category.HUD, "Pasek zdrowia, głodu i doświadczenia nad hotbarem.", false)
             .num("width", "Szerokość", 150, 90, 260, 10).num("x", "Przesunięcie X", 0, -200, 200, 5)
             .bool("hunger", "Głód", true).bool("armor", "Pancerz", true).bool("xp", "Doświadczenie", true);
     public static final Module NOTIFICATIONS = m("notifications", "Notifications", Category.HUD, "Powiadomienia przy włączaniu modułów i zdarzeniach.", true)
             .num("duration", "Czas [s]", 2.5, 1.0, 6.0, 0.5);
-    public static final Module SNOW = m("snow", "Snow Overlay", Category.WORLD, "Płatki śniegu na ekranie.", false)
+    public static final Module SNOW = m("snow", "Snow Overlay", Category.AMBIENCE, "Płatki śniegu na ekranie.", false)
             .num("density", "Ilość", 90, 20, 300, 10).num("speed", "Prędkość", 1.0, 0.3, 3.0, 0.1)
             .num("wind", "Wiatr", 0.5, -3.0, 3.0, 0.1).num("size", "Rozmiar", 1.0, 0.5, 3.0, 0.25)
             .color("color", "Kolor", 3);
@@ -131,7 +132,7 @@ public final class Modules {
             .num("spin", "Obrót", 1.5, 0.0, 6.0, 0.25).num("layers", "Warstwy", 2, 1, 3, 1)
             .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.0, 0.0, 3.0, 0.25)
             .color("color", "Kolor", 0);
-    public static final Module ATMOSPHERE = m("atmosphere", "Atmosphere", Category.WORLD, "Winieta, odcień ekranu i pulsowanie przy niskim HP.", true)
+    public static final Module ATMOSPHERE = m("atmosphere", "Atmosphere", Category.AMBIENCE, "Winieta, odcień ekranu i pulsowanie przy niskim HP.", true)
             .num("vignette", "Winieta", 0.45, 0.0, 1.0, 0.05).num("tint", "Odcień", 0.06, 0.0, 0.4, 0.02)
             .color("tint_color", "Kolor odcienia", 0).bool("pulse", "Puls przy niskim HP", true);
 
@@ -152,6 +153,71 @@ public final class Modules {
             .num("size", "Rozmiar", 1.0, 0.4, 3.0, 0.1).num("height", "Wysokość", 0.6, 0.1, 1.2, 0.05)
             .num("glow", "Poświata", 1.0, 0.0, 3.0, 0.2).bool("trail", "Smuga", true).color("color", "Kolor", 0);
 
+    // ───────── ENTITIES (dodatkowe) ─────────
+    public static final Module PLAYER_ESP = m("player_esp", "Player ESP", Category.COMBAT, "Ramka 3D wokół innych graczy.", false)
+            .mode("style", "Styl", 0, "Narożniki", "Pełna ramka").num("range", "Zasięg", 48, 8, 128, 4).num("max", "Max graczy", 10, 1, 30, 1)
+            .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.0, 0.0, 3.0, 0.25)
+            .bool("health_color", "Kolor wg zdrowia", false).color("color", "Kolor", 0);
+    public static final Module HITBOXES = m("hitboxes", "Hitboxes", Category.COMBAT, "Kolorowe hitboxy istot (własne, obok waniliowych).", false)
+            .mode("targets", "Cele", 0, "Gracze", "Istoty żywe", "Wszystko").num("range", "Zasięg", 24, 4, 64, 2)
+            .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 0.5, 0.0, 3.0, 0.25)
+            .bool("by_type", "Kolor wg typu", true).bool("eye_line", "Linia oczu", false).color("color", "Kolor", 0);
+    public static final Module HIT_WAVE = m("hit_wave", "Hit Wave", Category.COMBAT, "Fala rozchodząca się z miejsca trafienia.", true)
+            .num("radius", "Zasięg", 1.6, 0.6, 4.0, 0.1).num("duration", "Czas [ms]", 500, 200, 1500, 50)
+            .bool("bubble", "Pionowa fala", true).bool("on_crit", "Większa przy krytyku", true).color("color", "Kolor", 0);
+    public static final Module COMPANION = m("companion", "Companion", Category.COSMETICS, "Mały, świecący towarzysz podążający za tobą.", false)
+            .num("scale", "Rozmiar", 1.0, 0.5, 2.5, 0.1).num("height", "Wysokość", 0.2, -0.5, 1.0, 0.05).num("side", "Odsunięcie", 0.8, 0.2, 2.0, 0.1)
+            .num("follow", "Szybkość podążania", 1.5, 0.4, 4.0, 0.1).bool("sparkles", "Iskry", true).color("color", "Kolor", 0);
+    public static final Module PLAYER_AURA = m("player_aura", "Player Aura", Category.COSMETICS, "Aura 3D wokół ciebie (widoczna w 3. osobie).", false)
+            .mode("style", "Styl", 0, "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
+            .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
+            .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.4, 0.0, 3.0, 0.2)
+            .num("layers", "Warstwy", 2, 1, 3, 1).bool("sweep", "Jasny łuk", true).bool("ticks", "Znaczniki run", true)
+            .color("color", "Kolor", 0).color("color2", "Kolor 2", 3);
+    public static final Module CAPE_3D = m("cape_3d", "3D Cape", Category.COSMETICS, "Falująca peleryna 3D reagująca na ruch.", false)
+            .num("length", "Długość", 1.2, 0.6, 2.0, 0.1).num("width", "Szerokość", 1.0, 0.6, 1.6, 0.05).num("wave", "Falowanie", 1.0, 0.0, 3.0, 0.1)
+            .color("color", "Kolor", 0).color("color2", "Kolor 2", 14);
+    public static final Module TARGET_HEALTH = m("target_health", "Target Health", Category.HUD, "Pasek zdrowia nad głową celu.", false)
+            .num("scale", "Rozmiar", 1.0, 0.6, 2.0, 0.1).bool("name", "Nick", true).bool("value", "Wartość", true);
+
+    // ───────── CAMERA ─────────
+    public static final Module ZOOM = m("zoom", "Zoom", Category.CAMERA, "Przybliżenie po przytrzymaniu klawisza (domyślnie C).", true)
+            .num("fov", "FOV przy zoomie", 30, 30, 70, 1).bool("smooth", "Płynne przejście", true);
+    public static final Module AUTO_SPRINT = m("auto_sprint", "Auto Sprint", Category.CAMERA, "Automatyczny sprint podczas chodzenia do przodu.", false);
+    public static final Module CAMERA_TWEAKS = m("camera_tweaks", "Camera Tweaks", Category.CAMERA, "Wyłączanie kołysania, trzęsienia przy obrażeniach i zmian FOV.", false)
+            .bool("no_bob", "Bez kołysania", true).bool("no_hurt", "Bez przechyłu przy obrażeniach", true).bool("no_fov", "Bez zmian FOV (sprint, mikstury)", false);
+    public static final Module SLASH = m("slash", "Swing Slash", Category.CAMERA, "Świetlisty łuk ciosu przy każdym zamachu.", true)
+            .mode("style", "Styl", 0, "Skośny", "Poziomy", "Pionowy", "Krzyż").num("size", "Rozmiar", 1.1, 0.5, 2.0, 0.1)
+            .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("length", "Długość smugi", 0.55, 0.2, 0.9, 0.05)
+            .num("duration", "Czas", 0.22, 0.1, 0.6, 0.02).num("glow", "Poświata", 1.0, 0.0, 3.0, 0.2)
+            .color("color", "Kolor", 3).color("color2", "Kolor 2", 0);
+
+    // ───────── WORLD (dodatkowe) ─────────
+    public static final Module BLOCK_SHOCKWAVE = m("block_shockwave", "Block Shockwave", Category.WORLD, "Fala przy stawianiu i niszczeniu bloków.", true)
+            .num("radius", "Zasięg", 1.3, 0.5, 3.0, 0.1).num("duration", "Czas [ms]", 450, 200, 1200, 50)
+            .bool("place", "Stawianie", true).bool("break_", "Niszczenie", true).color("color", "Kolor", 0);
+    public static final Module EDGE_GLOW = m("edge_glow", "Edge Glow", Category.WORLD, "Świecące krawędzie ekranu.", false)
+            .num("size", "Szerokość", 40, 12, 120, 2).num("intensity", "Intensywność", 0.8, 0.2, 1.5, 0.05)
+            .bool("pulse", "Pulsowanie", true).bool("low_hp", "Czerwień przy niskim HP", true).color("color", "Kolor", 0);
+    public static final Module COLOR_GRADING = m("color_grading", "Color Grading", Category.WORLD, "Odcień kolorystyczny całego obrazu (gradient góra-dół).", false)
+            .mode("look", "Look", 0, "Warm", "Cool", "Emerald", "Sunset", "Violet", "Rose").num("strength", "Siła", 0.6, 0.1, 1.5, 0.05);
+    public static final Module BLOCK_OUTLINE = m("block_outline", "Block Outline", Category.WORLD, "Kolorowy, świecący obrys bloku, na który patrzysz.", true)
+            .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.0, 0.0, 3.0, 0.25)
+            .bool("pulse", "Pulsowanie", true).color("color", "Kolor", 0);
+    public static final Module CLEAN_VIEW = m("clean_view", "Clean View", Category.WORLD, "Ukrywa waniliowe paski zdrowia/głodu/pancerza, gdy działa Health HUD.", false)
+            .bool("hide_health", "Ukryj zdrowie", true).bool("hide_food", "Ukryj głód", true).bool("hide_armor", "Ukryj pancerz", true);
+
+    // ───────── AMBIENCE ─────────
+    public static final Module AURORA = m("aurora", "Aurora", Category.AMBIENCE, "Zorza polarna na niebie (półprzezroczyste zasłony światła).", false)
+            .bool("night_only", "Tylko w nocy", true).num("columns", "Kolumny", 36, 12, 80, 2).num("height", "Wysokość", 40, 10, 90, 2)
+            .num("spread", "Rozpiętość [°]", 60, 20, 120, 5).num("direction", "Kierunek [°]", 0, 0, 359, 5)
+            .num("speed", "Prędkość", 1.0, 0.2, 3.0, 0.1).num("opacity", "Przezroczystość", 70, 20, 140, 5)
+            .color("color", "Kolor", 15).color("color2", "Kolor 2", 9);
+    public static final Module FULLBRIGHT = m("fullbright", "Fullbright", Category.AMBIENCE, "Maksymalna jasność (gamma + klientowy night vision).", false)
+            .bool("night_vision", "Klientowy night vision", true);
+    public static final Module WEATHER = m("weather", "Time & Weather", Category.AMBIENCE, "Czysta pogoda po stronie klienta.", false)
+            .bool("clear", "Bez deszczu i burz", true);
+
     // ───────── SOUND ─────────
     public static final Module HIT_SOUND = m("hit_sound", "Hit Sounds", Category.SOUND, "Dźwięk po trafieniu.", true)
             .mode("sound", "Dźwięk", 0, "Orb", "Pling", "Bell", "Click", "Chime", "Arrow")
@@ -165,7 +231,7 @@ public final class Modules {
             .bool("tooltips", "Podpowiedzi", true).bool("click_sound", "Dźwięk kliknięcia", true).bool("credit", "Podpis autora", true);
     public static final Module PERFORMANCE = m("performance", "Performance", Category.CLIENT, "Optymalizacja efektów 3D i cząsteczek (mniej FPS-ów traconych na ozdoby).", true).always()
             .mode("quality", "Jakość efektów 3D", 1, "Low", "Medium", "High", "Ultra")
-            .num("max_dots", "Limit kropek / klatkę", 2200, 300, 8000, 100)
+            .num("max_dots", "Limit kropek / klatkę", 3500, 300, 9000, 100)
             .bool("glow", "Poświata kropek", true).num("particles", "Mnożnik cząsteczek", 1.0, 0.1, 1.0, 0.1)
             .bool("cull_far", "Ukrywaj dalekie efekty", true).num("far_dist", "Dystans [m]", 24, 8, 64, 2);
     public static final Module DEATH = m("death", "Death Screen", Category.CLIENT, "Własny baner na ekranie śmierci.", true)
@@ -174,9 +240,12 @@ public final class Modules {
             .bool("coords", "Pokaż koordynaty", true);
 
     public static final List<Module> ALL = List.of(
-            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP,
-            HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
+            HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP, PLAYER_ESP, HITBOXES, HIT_WAVE,
+            HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, TARGET_HEALTH, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
             JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, JUMP_SEAL, SNOW, ATMOSPHERE,
-            HAT, WINGS, ORBITALS,
+            HAT, WINGS, ORBITALS, COMPANION, PLAYER_AURA, CAPE_3D,
+            ZOOM, AUTO_SPRINT, CAMERA_TWEAKS, SLASH,
+            BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
+            AURORA, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, PERFORMANCE, DEATH);
 }

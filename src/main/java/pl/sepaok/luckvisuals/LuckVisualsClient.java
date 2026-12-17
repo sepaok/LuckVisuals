@@ -7,6 +7,11 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.world.item.BlockItem;
+import pl.sepaok.luckvisuals.fx.Wave;
 import pl.sepaok.luckvisuals.fx.Ghost;
 import pl.sepaok.luckvisuals.gui.HudEditorScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -32,6 +37,7 @@ public class LuckVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "luckvisuals";
     private static KeyMapping openGui;
     private static KeyMapping openHud;
+    private static KeyMapping zoomKey;
     private static volatile int pendingScreen = 0; // 1 = GUI, 2 = edytor HUD
 
     @Override
@@ -44,6 +50,25 @@ public class LuckVisualsClient implements ClientModInitializer {
 
         openHud = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.luckvisuals.hud", InputConstants.Type.KEYSYM, InputConstants.KEY_RCONTROL, category));
+
+        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+
+        ClientLifecycleEvents.CLIENT_STOPPING.register(CameraTools::restoreAll);
+
+        ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> {
+            var m = Modules.BLOCK_SHOCKWAVE;
+            if (m.on() && m.b("break_").value)
+                Wave.spawn(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, m.n("radius").value, (long) m.n("duration").value, Palette.rgb(m.m("color").index, Palette.phase()), false);
+        });
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            var m = Modules.BLOCK_SHOCKWAVE;
+            if (level.isClientSide() && m.on() && m.b("place").value && player.getItemInHand(hand).getItem() instanceof BlockItem) {
+                var p = hit.getBlockPos().relative(hit.getDirection());
+                Wave.spawn(p.getX() + 0.5, p.getY() + 0.05, p.getZ() + 0.5, m.n("radius").value, (long) m.n("duration").value, Palette.rgb(m.m("color").index, Palette.phase()), false);
+            }
+            return InteractionResult.PASS;
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGui.consumeClick()) {
@@ -58,12 +83,23 @@ public class LuckVisualsClient implements ClientModInitializer {
             }
             Effects.tick(client);
             Ghost.tick(client);
+            CameraTools.tick(client, zoomKey.isDown());
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> registerCommands(dispatcher));
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(MOD_ID, "hud"), HudRenderer::render);
+
+        HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, original -> (g, dt) -> {
+            if (!(Modules.CLEAN_VIEW.on() && Modules.CLEAN_VIEW.b("hide_health").value && Modules.HEALTH_HUD.on())) original.render(g, dt);
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, original -> (g, dt) -> {
+            if (!(Modules.CLEAN_VIEW.on() && Modules.CLEAN_VIEW.b("hide_food").value && Modules.HEALTH_HUD.on())) original.render(g, dt);
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.ARMOR_BAR, original -> (g, dt) -> {
+            if (!(Modules.CLEAN_VIEW.on() && Modules.CLEAN_VIEW.b("hide_armor").value && Modules.HEALTH_HUD.on())) original.render(g, dt);
+        });
 
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, dt) -> {
             if (Modules.CROSSHAIR.on()) HudRenderer.crosshair(g);

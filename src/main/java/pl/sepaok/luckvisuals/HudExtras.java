@@ -170,6 +170,13 @@ public final class HudExtras {
             double dx = mc.player.getX() - mc.player.xo, dz = mc.player.getZ() - mc.player.zo;
             rows.add(String.format("Speed  %.1f b/s", Math.sqrt(dx * dx + dz * dz) * 20.0));
         }
+        if (m.b("fps").value) rows.add("FPS  " + mc.getFps());
+        if (m.b("ping").value && mc.getConnection() != null) {
+            var pi = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+            rows.add("Ping  " + (pi == null ? 0 : pi.getLatency()) + " ms");
+        }
+        if (m.b("nick").value) rows.add("Nick  " + mc.player.getName().getString());
+        if (m.b("server").value) rows.add("IP  " + (mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "singleplayer"));
         if (m.b("angles").value) rows.add(String.format("Yaw %.0f   Pitch %.0f", Mth.wrapDegrees(mc.player.getYRot()), mc.player.getXRot()));
         if (m.b("time").value && mc.level != null) {
             long t = (mc.level.getDayTime() + 6000L) % 24000L;

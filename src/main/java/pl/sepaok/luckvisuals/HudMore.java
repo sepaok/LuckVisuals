@@ -113,4 +113,65 @@ public final class HudMore {
         }
     }
     private static long lastSnow = System.currentTimeMillis();
+
+    // ───────── Edge Glow ─────────
+    public static void edgeGlow(GuiGraphics g, Minecraft mc, int W, int H) {
+        Module m = Modules.EDGE_GLOW;
+        int size = m.n("size").i();
+        double inten = m.n("intensity").value;
+        if (m.b("pulse").value) inten *= 0.75 + 0.25 * Math.sin(System.currentTimeMillis() / 500.0);
+        int rgb = Palette.rgb(m.m("color").index, Palette.phase());
+        if (m.b("low_hp").value && mc.player.getHealth() <= 6f) { rgb = 0xE0463A; inten = Math.max(inten, 0.9); }
+        int a = (int) Math.min(255, 150 * inten);
+        int c0 = (a << 24) | rgb, c1 = rgb & 0xFFFFFF;
+        g.fillGradient(0, 0, W, size, c0, c1);
+        g.fillGradient(0, H - size, W, H, c1, c0);
+        int steps = Math.max(4, Math.min(10, size / 4)), sw = Math.max(1, size / steps);
+        for (int i = 0; i < steps; i++) {
+            float f = 1f - i / (float) steps;
+            int ca = (int) (a * f * f);
+            g.fill(i * sw, size, i * sw + sw, H - size, (ca << 24) | rgb);
+            g.fill(W - i * sw - sw, size, W - i * sw, H - size, (ca << 24) | rgb);
+        }
+    }
+
+    // ───────── Color Grading ─────────
+    private static final int[][] LOOKS = {
+            {0xFFB347, 0xFF5E3A}, {0x5CC8FF, 0x3A5CFF}, {0x39E07A, 0x0B5A3A}, {0xFF9A3A, 0xFF4F9A}, {0xA66CFF, 0x3A2A8A}, {0xFF6A9A, 0x8A2A5A}};
+
+    public static void colorGrading(GuiGraphics g, int W, int H) {
+        Module m = Modules.COLOR_GRADING;
+        int[] look = LOOKS[m.m("look").index % LOOKS.length];
+        int a = (int) (m.n("strength").value * 70);
+        if (a <= 0) return;
+        g.fillGradient(0, 0, W, H, (a << 24) | look[0], ((int) (a * 1.25) << 24) | look[1]);
+    }
+
+    // ───────── Target Health (pasek nad głową celu) ─────────
+    public static void targetHealth(GuiGraphics g, Minecraft mc, float partial) {
+        Module m = Modules.TARGET_HEALTH;
+        var t = pl.sepaok.luckvisuals.module.CombatState.target();
+        if (t == null || t.isRemoved() || !t.isAlive() || mc.level == null) return;
+        pl.sepaok.luckvisuals.fx.Fx3D.begin(g, mc);
+        double x = net.minecraft.util.Mth.lerp(partial, t.xo, t.getX()), y = net.minecraft.util.Mth.lerp(partial, t.yo, t.getY()) + t.getBbHeight() + 0.55,
+                z = net.minecraft.util.Mth.lerp(partial, t.zo, t.getZ());
+        if (!pl.sepaok.luckvisuals.fx.Fx3D.project(x, y, z)) return;
+        double d = pl.sepaok.luckvisuals.fx.Fx3D.lastDepth();
+        float sc = (float) Math.max(0.6, Math.min(1.6, m.n("scale").value * 6.0 / Math.max(3.0, d)));
+        int cxp = (int) pl.sepaok.luckvisuals.fx.Fx3D.lastX(), cyp = (int) pl.sepaok.luckvisuals.fx.Fx3D.lastY();
+        int w = 60, h = 14;
+        g.pose().pushMatrix();
+        g.pose().translate(cxp, cyp);
+        g.pose().scale(sc, sc);
+        float frac = Math.max(0f, Math.min(1f, t.getHealth() / Math.max(1f, t.getMaxHealth())));
+        int hc = frac > 0.5f ? Theme.accent() : (frac > 0.25f ? Theme.YELLOW : Theme.RED);
+        Draw.rrect(g, -w / 2, -h, w, h, 4, 0xC0070C09);
+        Draw.outline(g, -w / 2, -h, w, h, 4, Theme.accentSoft(0x66));
+        Draw.bar(g, -w / 2 + 4, -h + 8, w - 8, 3, frac, hc);
+        Font f = mc.font;
+        String s = m.b("name").value ? t.getName().getString() : "";
+        if (!s.isEmpty()) g.drawString(f, s, -f.width(s) / 2, -h + 1, Theme.TEXT, false);
+        if (m.b("value").value) { String hp = String.format("%.0f", t.getHealth()); g.drawString(f, hp, w / 2 - 4 - f.width(hp), -h + 1, hc, false); }
+        g.pose().popMatrix();
+    }
 }

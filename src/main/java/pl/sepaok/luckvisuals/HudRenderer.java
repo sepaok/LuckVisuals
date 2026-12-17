@@ -36,10 +36,8 @@ public final class HudRenderer {
         if (mc.player == null || mc.options.hideGui) return;
         float partial = delta.getGameTimeDeltaPartialTick(true);
         Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
-        pl.sepaok.luckvisuals.fx.TargetAura.render(g, mc, partial);
-        pl.sepaok.luckvisuals.fx.Cosmetics.render(g, mc, partial);
-        pl.sepaok.luckvisuals.fx.Seal.render(g, mc);
-        pl.sepaok.luckvisuals.fx.Spirit.render(g, mc);
+        pl.sepaok.luckvisuals.fx.World3D.render(g, mc, partial);
+        if (Modules.TARGET_HEALTH.on()) HudMore.targetHealth(g, mc, partial);
         float s = Style.scale();
         g.pose().pushMatrix();
         g.pose().scale(s, s);
@@ -47,6 +45,8 @@ public final class HudRenderer {
         int[] col = {6, 6}; // kolumny: lewa, prawa
 
         atmosphere(g, mc, W, H);
+        if (Modules.COLOR_GRADING.on()) HudMore.colorGrading(g, W, H);
+        if (Modules.EDGE_GLOW.on()) HudMore.edgeGlow(g, mc, W, H);
         if (Modules.SNOW.on()) HudMore.snow(g, mc, W, H);
         cinematic(g, W, H);
         if (Modules.WATERMARK.on()) { HudLayout.begin(g, "watermark"); watermark(g, mc, W, col); HudLayout.end(g); }

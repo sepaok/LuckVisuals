@@ -43,17 +43,24 @@ public final class TargetAura {
         double alpha = in * out;
         if (alpha < 0.03) return;
 
-        double x = Mth.lerp(partial, cur.xo, cur.getX()), y = Mth.lerp(partial, cur.yo, cur.getY()), z = Mth.lerp(partial, cur.zo, cur.getZ());
-        double r = (cur.getBbWidth() * 0.5 + 0.45) * m.n("radius").value * (0.7 + 0.3 * in);
+        Fx3D.begin(g, mc);
+        aura(mc, cur, m, alpha, partial);
+        Fx3D.flush(g);
+    }
+
+    /** Rysuje aurę wokół dowolnej istoty według ustawień modułu (Target Aura / Player Aura). */
+    public static void aura(Minecraft mc, LivingEntity e, Module m, double alpha, float partial) {
+        long now = System.currentTimeMillis();
+        double x = Mth.lerp(partial, e.xo, e.getX()), y = Mth.lerp(partial, e.yo, e.getY()), z = Mth.lerp(partial, e.zo, e.getZ());
+        double r = (e.getBbWidth() * 0.5 + 0.45) * m.n("radius").value * (0.7 + 0.3 * Math.min(1.0, alpha));
         double speed = m.n("speed").value, thick = m.n("thickness").value * 0.032 * alpha, glow = m.n("glow").value * alpha;
         double time = now / 1000.0 * speed;
         double ph = Palette.phase();
         int c1 = Palette.rgb(m.m("color").index, ph), c2 = Palette.rgb(m.m("color2").index, ph);
         int layers = m.n("layers").i();
         int style = m.m("style").index;
-        double h = cur.getBbHeight();
+        double h = e.getBbHeight();
 
-        Fx3D.begin(g, mc);
         switch (style) {
             case 1: halo(x, y + 0.02, z, r, time, thick, glow, c1, c2, layers, m); break;
             case 2: pillar(x, y, z, r, h, time, thick, glow, c1, c2, layers, m); break;
@@ -61,7 +68,6 @@ public final class TargetAura {
             case 4: orbit(x, y, z, r, h, time, thick, glow, c1, c2, m); break;
             default: rune(x, y + 0.02, z, r, time, thick, glow, c1, c2, layers, m);
         }
-        Fx3D.flush(g);
     }
 
     private static void circle(double x, double y, double z, double r, double size, int c, double glow, double a0, double a1) {

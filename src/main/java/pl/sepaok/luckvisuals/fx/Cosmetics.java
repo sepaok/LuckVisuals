@@ -35,7 +35,9 @@ public final class Cosmetics {
         return Fx3D.shade(c, 0.55 + 0.6 * shade);
     }
 
-    public static void render(GuiGraphics g, Minecraft mc, float partial) {
+    public static void render(GuiGraphics g, Minecraft mc, float partial) { renderShared(g, mc, partial); }
+
+    public static void renderShared(GuiGraphics g, Minecraft mc, float partial) {
         Player p = mc.player;
         if (p == null || mc.level == null) return;
         Module hat = Modules.HAT, wings = Modules.WINGS, orbs = Modules.ORBITALS;

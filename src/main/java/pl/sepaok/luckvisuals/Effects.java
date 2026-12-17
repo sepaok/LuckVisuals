@@ -70,6 +70,12 @@ public final class Effects {
 
     // ───────── zdarzenia ─────────
     public static void onHit(Minecraft mc, LivingEntity e, boolean crit) {
+        Module hw = Modules.HIT_WAVE;
+        if (hw.on()) {
+            double r = hw.n("radius").value * (crit && hw.b("on_crit").value ? 1.4 : 1.0);
+            pl.sepaok.luckvisuals.fx.Wave.spawn(e.getX(), e.getY() + e.getBbHeight() * 0.55, e.getZ(), r, (long) hw.n("duration").value,
+                    Palette.rgb(hw.m("color").index, Palette.phase()), hw.b("bubble").value);
+        }
         CombatState.registerHit(e);
         if (mc.level == null) return;
         double cx = e.getX(), cy = e.getY() + e.getBbHeight() * 0.6, cz = e.getZ();
@@ -211,7 +217,7 @@ public final class Effects {
     // ───────── tick ─────────
     public static void tick(Minecraft mc) {
         Player p = mc.player;
-        if (p == null || mc.level == null) { rings.clear(); floats.clear(); booms.clear(); pl.sepaok.luckvisuals.fx.Seal.clear(); pl.sepaok.luckvisuals.fx.Spirit.clear(); lastTotems = -1; return; }
+        if (p == null || mc.level == null) { rings.clear(); floats.clear(); booms.clear(); pl.sepaok.luckvisuals.fx.Seal.clear(); pl.sepaok.luckvisuals.fx.Spirit.clear(); pl.sepaok.luckvisuals.fx.Wave.clear(); pl.sepaok.luckvisuals.fx.Companion.reset(); lastTotems = -1; return; }
         long now = System.currentTimeMillis();
         double phase = Palette.phase();
 

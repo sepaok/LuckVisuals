@@ -1,7 +1,7 @@
 package pl.sepaok.luckvisuals.module;
 
 public enum Category {
-    COMBAT("Combat"), HUD("HUD"), WORLD("World"), COSMETICS("Cosmetics"), SOUND("Sound"), CLIENT("Client");
+    COMBAT("Entities"), HUD("HUD"), CAMERA("Camera"), WORLD("World"), AMBIENCE("Ambience"), COSMETICS("Cosmetics"), SOUND("Sound"), CLIENT("Client");
     public final String label;
     Category(String label) { this.label = label; }
 }
