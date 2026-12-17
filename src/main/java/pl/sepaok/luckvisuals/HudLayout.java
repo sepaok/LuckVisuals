@@ -28,6 +28,11 @@ public final class HudLayout {
         add("target_hud", "Target HUD", 138, 44);
         add("combo", "Combo", 80, 20);
         add("island", "Dynamic Island", 150, 26);
+        add("keystrokes", "Keystrokes", 66, 70);
+        add("armor", "Armor HUD", 50, 100);
+        add("compass", "Compass", 180, 20);
+        add("modlist", "Module List", 90, 60);
+        add("info", "Info HUD", 110, 44);
     }
     private static void add(String id, String label, int w, int h) { ELEMENTS.put(id, new El(id, label, w, h)); }
 
@@ -52,6 +57,8 @@ public final class HudLayout {
         set("watermark", 6, 6); set("coords", 6, 28); set("potions", 6, 64);
         set("cooldowns", W - 118, H - 90); set("target_hud", W / 2 + 30, H / 2 - 22);
         set("combo", W / 2 - 40, H / 2 + 26); set("island", W / 2 - 75, 4);
+        set("keystrokes", 6, H - 120); set("armor", W - 56, H / 2 - 50); set("compass", W / 2 - 90, 24);
+        set("modlist", W - 94, 40); set("info", 6, 110);
     }
     private static void set(String id, int x, int y) {
         El e = ELEMENTS.get(id);

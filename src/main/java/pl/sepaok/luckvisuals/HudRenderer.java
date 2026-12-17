@@ -54,6 +54,11 @@ public final class HudRenderer {
         if (Modules.COOLDOWNS.on()) { HudLayout.begin(g, "cooldowns"); cooldowns(g, mc, W, H); HudLayout.end(g); }
         if (Modules.TARGET_HUD.on()) { HudLayout.begin(g, "target_hud"); targetHud(g, mc, W, H); HudLayout.end(g); }
         if (Modules.COMBO.on()) { HudLayout.begin(g, "combo"); combo(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.KEYSTROKES.on()) { HudLayout.begin(g, "keystrokes"); HudExtras.keystrokes(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.ARMOR_HUD.on()) { HudLayout.begin(g, "armor"); HudExtras.armor(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.COMPASS.on()) { HudLayout.begin(g, "compass"); HudExtras.compass(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.MODULE_LIST.on()) { HudLayout.begin(g, "modlist"); HudExtras.moduleList(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.INFO_HUD.on()) { HudLayout.begin(g, "info"); HudExtras.info(g, mc, W, H); HudLayout.end(g); }
         if (Modules.HIT_MARKER.on()) hitMarker(g, W, H);
         if (Modules.COOLDOWN_RING.on()) cooldownRing(g, mc, W, H);
         damageNumbers(g, mc, W, H);

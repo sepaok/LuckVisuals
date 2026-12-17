@@ -80,6 +80,20 @@ public final class Modules {
     public static final Module ISLAND = m("island", "Dynamic Island", Category.HUD, "Pigułka u góry z powiadomieniami.", true)
             .bool("hits", "Trafienia", true).bool("kills", "Zabójstwa", true).bool("target", "Pokaż cel", true)
             .num("scale", "Skala", 1.0, 0.7, 1.6, 0.05).num("y", "Wysokość Y", 4, 0, 40, 1);
+    public static final Module KEYSTROKES = m("keystrokes", "Keystrokes", Category.HUD, "Podświetlane klawisze WASD, myszy i spacji.", false)
+            .mode("position", "Pozycja", 0, "Lewa", "Prawa").num("size", "Rozmiar klawisza", 20, 14, 30, 1)
+            .bool("mouse", "Myszka", true).bool("space", "Spacja", true);
+    public static final Module ARMOR_HUD = m("armor_hud", "Armor HUD", Category.HUD, "Pancerz i przedmiot w ręku z wytrzymałością.", false)
+            .mode("position", "Pozycja", 0, "Prawa", "Lewa").mode("layout", "Układ", 0, "Pionowy", "Poziomy")
+            .mode("durability", "Wytrzymałość", 1, "Brak", "Pasek", "Procenty", "Liczba").bool("hand", "Przedmiot w ręku", true);
+    public static final Module COMPASS = m("compass", "Compass", Category.HUD, "Pasek kierunków świata u góry.", false)
+            .num("width", "Szerokość", 180, 100, 320, 10).num("y", "Wysokość Y", 24, 0, 80, 1).bool("degrees", "Stopnie", true);
+    public static final Module MODULE_LIST = m("module_list", "Module List", Category.HUD, "Lista włączonych modułów.", false)
+            .mode("position", "Pozycja", 0, "Prawa", "Lewa").num("y", "Wysokość Y", 40, 0, 200, 2)
+            .bool("bar", "Pasek akcentu", true).bool("background", "Tło", true).bool("gradient", "Kolorowy gradient", false);
+    public static final Module INFO_HUD = m("info_hud", "Info HUD", Category.HUD, "Prędkość, kąty, czas i biom.", false)
+            .mode("position", "Pozycja", 0, "Lewa", "Prawa").bool("speed", "Prędkość", true).bool("angles", "Kąty", true)
+            .bool("time", "Czas w grze", true).bool("biome", "Biom", false);
     public static final Module CROSSHAIR = m("crosshair", "Crosshair", Category.HUD, "Własny celownik.", false)
             .mode("style", "Styl", 0, "Cross", "Plus", "Dot", "Circle").num("size", "Rozmiar", 5, 1, 15, 1)
             .num("gap", "Odstęp", 3, 0, 10, 1).num("thick", "Grubość", 1, 1, 3, 1)
@@ -152,7 +166,7 @@ public final class Modules {
 
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP,
-            HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
+            HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
             JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, JUMP_SEAL, ATMOSPHERE,
             HAT, WINGS, ORBITALS,
             HIT_SOUND, CLICK_GUI, PERFORMANCE, DEATH);
