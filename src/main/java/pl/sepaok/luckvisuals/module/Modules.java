@@ -94,6 +94,15 @@ public final class Modules {
     public static final Module INFO_HUD = m("info_hud", "Info HUD", Category.HUD, "Prędkość, kąty, czas i biom.", false)
             .mode("position", "Pozycja", 0, "Lewa", "Prawa").bool("speed", "Prędkość", true).bool("angles", "Kąty", true)
             .bool("time", "Czas w grze", true).bool("biome", "Biom", false);
+    public static final Module HEALTH_HUD = m("health_hud", "Health HUD", Category.HUD, "Pasek zdrowia, głodu i doświadczenia nad hotbarem.", false)
+            .num("width", "Szerokość", 150, 90, 260, 10).num("x", "Przesunięcie X", 0, -200, 200, 5)
+            .bool("hunger", "Głód", true).bool("armor", "Pancerz", true).bool("xp", "Doświadczenie", true);
+    public static final Module NOTIFICATIONS = m("notifications", "Notifications", Category.HUD, "Powiadomienia przy włączaniu modułów i zdarzeniach.", true)
+            .num("duration", "Czas [s]", 2.5, 1.0, 6.0, 0.5);
+    public static final Module SNOW = m("snow", "Snow Overlay", Category.WORLD, "Płatki śniegu na ekranie.", false)
+            .num("density", "Ilość", 90, 20, 300, 10).num("speed", "Prędkość", 1.0, 0.3, 3.0, 0.1)
+            .num("wind", "Wiatr", 0.5, -3.0, 3.0, 0.1).num("size", "Rozmiar", 1.0, 0.5, 3.0, 0.25)
+            .color("color", "Kolor", 3);
     public static final Module CROSSHAIR = m("crosshair", "Crosshair", Category.HUD, "Własny celownik.", false)
             .mode("style", "Styl", 0, "Cross", "Plus", "Dot", "Circle").num("size", "Rozmiar", 5, 1, 15, 1)
             .num("gap", "Odstęp", 3, 0, 10, 1).num("thick", "Grubość", 1, 1, 3, 1)
@@ -166,8 +175,8 @@ public final class Modules {
 
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP,
-            HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
-            JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, JUMP_SEAL, ATMOSPHERE,
+            HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
+            JUMP_CIRCLES, JUMP_PARTICLES, AMBIENT, TRAILS, JUMP_SEAL, SNOW, ATMOSPHERE,
             HAT, WINGS, ORBITALS,
             HIT_SOUND, CLICK_GUI, PERFORMANCE, DEATH);
 }

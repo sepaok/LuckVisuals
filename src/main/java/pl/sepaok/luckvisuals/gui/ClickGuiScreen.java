@@ -299,7 +299,7 @@ public class ClickGuiScreen extends Screen {
             if (mx < h.x || mx >= h.x + h.w || my < h.y || my >= h.y + h.h) continue;
             switch (h.kind) {
                 case 0 -> {
-                    if (btn == 0 && !h.m.noToggle) { h.m.toggle(); clickSound(); }
+                    if (btn == 0 && !h.m.noToggle) { h.m.toggle(); clickSound(); pl.sepaok.luckvisuals.HudMore.notify(h.m.name + (h.m.on() ? "  ON" : "  OFF"), h.m.on() ? pl.sepaok.luckvisuals.Theme.accentRgb() : 0xE0463A); }
                     else if (btn == 1 && !h.m.settings.isEmpty()) { h.m.expanded = !h.m.expanded; clickSound(); }
                 }
                 case 1 -> { if (btn == 0) { h.m.expanded = !h.m.expanded; clickSound(); } }

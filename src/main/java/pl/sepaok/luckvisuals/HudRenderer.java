@@ -47,6 +47,7 @@ public final class HudRenderer {
         int[] col = {6, 6}; // kolumny: lewa, prawa
 
         atmosphere(g, mc, W, H);
+        if (Modules.SNOW.on()) HudMore.snow(g, mc, W, H);
         cinematic(g, W, H);
         if (Modules.WATERMARK.on()) { HudLayout.begin(g, "watermark"); watermark(g, mc, W, col); HudLayout.end(g); }
         if (Modules.COORDS.on()) { HudLayout.begin(g, "coords"); coords(g, mc, W, col); HudLayout.end(g); }
@@ -59,6 +60,8 @@ public final class HudRenderer {
         if (Modules.COMPASS.on()) { HudLayout.begin(g, "compass"); HudExtras.compass(g, mc, W, H); HudLayout.end(g); }
         if (Modules.MODULE_LIST.on()) { HudLayout.begin(g, "modlist"); HudExtras.moduleList(g, mc, W, H); HudLayout.end(g); }
         if (Modules.INFO_HUD.on()) { HudLayout.begin(g, "info"); HudExtras.info(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.HEALTH_HUD.on()) { HudLayout.begin(g, "health"); HudMore.health(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.NOTIFICATIONS.on()) { HudLayout.begin(g, "notify"); HudMore.notifications(g, mc, W, H); HudLayout.end(g); }
         if (Modules.HIT_MARKER.on()) hitMarker(g, W, H);
         if (Modules.COOLDOWN_RING.on()) cooldownRing(g, mc, W, H);
         damageNumbers(g, mc, W, H);
