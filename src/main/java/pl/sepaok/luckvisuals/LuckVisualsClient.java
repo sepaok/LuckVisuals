@@ -29,7 +29,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
 import pl.sepaok.luckvisuals.module.Modules;
 import net.minecraft.world.entity.LivingEntity;
-import pl.sepaok.luckvisuals.gui.ClickGuiScreen;
+import pl.sepaok.luckvisuals.gui.DeckScreen;
 import net.minecraft.client.Minecraft;
 import pl.sepaok.luckvisuals.module.CombatState;
 
@@ -72,13 +72,13 @@ public class LuckVisualsClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGui.consumeClick()) {
-                if (client.screen == null) client.setScreen(new ClickGuiScreen());
+                if (client.screen == null) client.setScreen(new DeckScreen());
             }
             while (openHud.consumeClick()) {
                 if (client.screen == null) client.setScreen(new HudEditorScreen());
             }
             if (pendingScreen != 0 && client.screen == null) {
-                client.setScreen(pendingScreen == 1 ? new ClickGuiScreen() : new HudEditorScreen());
+                client.setScreen(pendingScreen == 1 ? new DeckScreen() : new HudEditorScreen());
                 pendingScreen = 0;
             }
             Effects.tick(client);

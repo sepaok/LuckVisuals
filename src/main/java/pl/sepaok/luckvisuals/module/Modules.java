@@ -213,13 +213,16 @@ public final class Modules {
             .num("spread", "Rozpiętość [°]", 60, 20, 120, 5).num("direction", "Kierunek [°]", 0, 0, 359, 5)
             .num("speed", "Prędkość", 1.0, 0.2, 3.0, 0.1).num("opacity", "Przezroczystość", 70, 20, 140, 5)
             .color("color", "Kolor", 15).color("color2", "Kolor 2", 9);
-    public static final Module LYRICS = m("lyrics", "3D Lyrics", Category.AMBIENCE, "Tekst granego utworu (Spotify, Windows 11) unoszący się w przestrzeni.", false)
+    public static final Module LYRICS = m("lyrics", "3D Lyrics", Category.AMBIENCE, "Tekst granego utworu (Spotify, Windows 11) zawieszony w przestrzeni.", false)
             .mode("mode", "Tryb", 0, "Floating 3D", "Ekran")
-            .num("size", "Rozmiar", 1.0, 0.5, 3.0, 0.1).num("distance", "Dystans", 7, 3, 16, 0.5).num("spread", "Rozrzut [°]", 55, 10, 120, 5)
-            .num("lines", "Maks. linii", 4, 1, 8, 1).num("offset", "Korekta czasu [ms]", 0, -2000, 2000, 50)
-            .bool("glow", "Poświata", true).bool("card", "Karta utworu", true).bool("debug", "Status (diagnostyka)", true)
-            .bool("online", "Pobieraj teksty z LRCLIB", true)
-            .color("color", "Kolor", 3).color("color2", "Kolor poświaty", 0);
+            .num("size", "Rozmiar", 1.6, 0.5, 5.0, 0.1).num("distance", "Dystans", 16, 4, 48, 1).num("spread", "Rozrzut [°]", 55, 10, 120, 5)
+            .num("height", "Wysokość [°]", 10, -20, 50, 1).num("lines", "Maks. linii", 4, 1, 8, 1)
+            .num("offset", "Korekta czasu [ms]", 0, -2000, 2000, 50)
+            .mode("fill", "Kolor tekstu", 1, "Jeden kolor", "Gradient", "Gradient animowany")
+            .color("color", "Kolor (początek)", 3).color("color2", "Kolor (koniec)", 0)
+            .bool("glow", "Poświata", true).color("color3", "Kolor poświaty", 0)
+            .bool("card", "Karta utworu", true).bool("debug", "Status (diagnostyka)", true)
+            .bool("online", "Pobieraj teksty z LRCLIB", true);
     public static final Module FULLBRIGHT = m("fullbright", "Fullbright", Category.AMBIENCE, "Maksymalna jasność (gamma + klientowy night vision).", false)
             .bool("night_vision", "Klientowy night vision", true);
     public static final Module WEATHER = m("weather", "Time & Weather", Category.AMBIENCE, "Czysta pogoda po stronie klienta.", false)

@@ -21,7 +21,7 @@ import java.util.Random;
 public final class Lyrics {
     private Lyrics() {}
 
-    private static final class FL { String text; double x, y, z, vx, vy, vz; long born; long life; }
+    private static final class FL { String text; double x, y, z, refDist; long born; long life; }
     private static final List<FL> floaters = new ArrayList<>();
     private static final Random R = new Random();
     private static String trackKey = "";
@@ -66,18 +66,30 @@ public final class Lyrics {
         double[] f = Fx3D.fwd();
         double yaw = Math.atan2(-f[0], f[2]);
         double spread = Math.toRadians(m.n("spread").value);
-        double a = yaw + (R.nextDouble() * 2 - 1) * spread, p = -0.12 + R.nextDouble() * 0.55;
-        double d = m.n("distance").value * (0.85 + R.nextDouble() * 0.3);
+        double a = yaw + (R.nextDouble() * 2 - 1) * spread, p = Math.toRadians(m.n("height").value) + (R.nextDouble() - 0.3) * 0.25;
+        double d = m.n("distance").value;
         FL fl = new FL();
         fl.text = line.text;
         fl.x = Fx3D.camX() - Math.sin(a) * Math.cos(p) * d;
         fl.y = Fx3D.camY() + Math.sin(p) * d;
         fl.z = Fx3D.camZ() + Math.cos(a) * Math.cos(p) * d;
-        fl.vx = (R.nextDouble() - 0.5) * 0.12; fl.vy = 0.05 + R.nextDouble() * 0.08; fl.vz = (R.nextDouble() - 0.5) * 0.12;
+        fl.refDist = d;
         fl.born = System.currentTimeMillis(); fl.life = (long) (dur * 1000);
         floaters.add(fl);
         int max = m.n("lines").i();
         while (floaters.size() > max) floaters.remove(0);
+    }
+
+    /** Tekst z gradientem kolorów między znakami (opcjonalnie przesuwany w czasie). */
+    private static net.minecraft.network.chat.Component gradient(String text, int a, int b, double shift) {
+        net.minecraft.network.chat.MutableComponent out = net.minecraft.network.chat.Component.empty();
+        int n = Math.max(1, text.length() - 1);
+        for (int i = 0; i < text.length(); i++) {
+            double t = (double) i / n;
+            t = shift > 0 ? 0.5 + 0.5 * Math.sin((t + shift) * Math.PI * 2) : t;
+            out.append(net.minecraft.network.chat.Component.literal(String.valueOf(text.charAt(i))).withColor(Fx3D.blend(a, b, t)));
+        }
+        return out;
     }
 
     private static int argb(int rgb, double alpha) { return (Math.max(8, Math.min(255, (int) (alpha * 255))) << 24) | (rgb & 0xFFFFFF); }
@@ -92,7 +104,10 @@ public final class Lyrics {
         Font f = mc.font;
         long now = System.currentTimeMillis();
         double dt = Math.min(0.1, (now - lastFrame) / 1000.0); lastFrame = now;
-        int main = Palette.rgb(m.m("color").index, Palette.phase()), glowC = Palette.rgb(m.m("color2").index, Palette.phase());
+        int cA = Palette.rgb(m.m("color").index, Palette.phase()), cB = Palette.rgb(m.m("color2").index, Palette.phase());
+        int fill = m.m("fill").index;
+        int glowC = Palette.rgb(m.m("color3").index, Palette.phase());
+        double shift = fill == 2 ? (System.currentTimeMillis() % 3000L) / 3000.0 : 0.0;
         boolean glow = m.b("glow").value;
         double size = m.n("size").value;
         Iterator<FL> it = floaters.iterator();
@@ -101,15 +116,16 @@ public final class Lyrics {
             FL fl = it.next();
             double age = (now - fl.born) / 1000.0, life = fl.life / 1000.0;
             if (age > life) { it.remove(); continue; }
-            fl.x += fl.vx * dt; fl.y += fl.vy * dt; fl.z += fl.vz * dt;
             double alpha = Math.min(1.0, Math.min(age / 0.35, (life - age) / 0.7));
             double rank = n <= 1 ? 1.0 : 0.45 + 0.55 * (++i) / n;      // starsze linie są ciemniejsze
             if (!Fx3D.project(fl.x, fl.y, fl.z)) continue;
             double depth = Fx3D.lastDepth();
-            float sc = (float) Math.max(0.45, Math.min(3.2, size * 6.5 / depth * (0.85 + 0.15 * Math.min(1, age / 0.4))));
+            float sc = (float) Math.max(0.25, Math.min(12.0, size * fl.refDist / depth));
+            sc = Math.round(sc * 16f) / 16f;                 // kwantyzacja: mniej migotania liter
+            float px = Math.round(Fx3D.lastX() * 4.0) / 4f, py = Math.round(Fx3D.lastY() * 4.0) / 4f;
             int w = f.width(fl.text);
             g.pose().pushMatrix();
-            g.pose().translate((float) Fx3D.lastX(), (float) Fx3D.lastY());
+            g.pose().translate(px, py);
             g.pose().scale(sc, sc);
             if (glow) {
                 int gc = argb(glowC, alpha * rank * 0.35);
@@ -118,7 +134,8 @@ public final class Lyrics {
                 g.drawString(f, fl.text, -w / 2, -5, gc, false);
                 g.drawString(f, fl.text, -w / 2, -3, gc, false);
             }
-            g.drawString(f, fl.text, -w / 2, -4, argb(main, alpha * rank), true);
+            if (fill == 0) g.drawString(f, fl.text, -w / 2, -4, argb(cA, alpha * rank), true);
+            else g.drawString(f, gradient(fl.text, cA, cB, shift), -w / 2, -4, argb(0xFFFFFF, alpha * rank), true);
             g.pose().popMatrix();
         }
     }
@@ -138,12 +155,14 @@ public final class Lyrics {
                 if (k < 0 || k >= lines.length || lines[k].text.isEmpty()) continue;
                 boolean cur = d == 0;
                 int c = cur ? (0xFF000000 | Palette.rgb(m.m("color").index, Palette.phase())) : Theme.a(0xFFFFFF, 110);
+                boolean grad = cur && m.m("fill").index > 0;
                 String s = lines[k].text;
                 float sc = (float) (cur ? 1.6 * m.n("size").value : 1.0);
                 g.pose().pushMatrix();
                 g.pose().translate(W / 2f, base + d * 16);
                 g.pose().scale(sc, sc);
-                g.drawString(f, s, -f.width(s) / 2, -4, c, true);
+                if (grad) g.drawString(f, gradient(s, Palette.rgb(m.m("color").index, Palette.phase()), Palette.rgb(m.m("color2").index, Palette.phase()), m.m("fill").index == 2 ? (System.currentTimeMillis() % 3000L) / 3000.0 : 0.0), -f.width(s) / 2, -4, 0xFFFFFFFF, true);
+                else g.drawString(f, s, -f.width(s) / 2, -4, c, true);
                 g.pose().popMatrix();
             }
         }

@@ -27,6 +27,9 @@ public final class Config {
                 root.add(m.id, o);
             }
             root.add("_hud", HudLayout.toJson());
+            com.google.gson.JsonArray fav = new com.google.gson.JsonArray();
+            for (Module m : Modules.ALL) if (m.favorite) fav.add(m.id);
+            root.add("_fav", fav);
             Files.writeString(path(), GSON.toJson(root));
         } catch (Exception ignored) {}
     }
@@ -37,6 +40,11 @@ public final class Config {
             if (!Files.exists(p)) return;
             JsonObject root = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             if (root.has("_hud")) HudLayout.fromJson(root.getAsJsonObject("_hud"));
+            if (root.has("_fav")) {
+                java.util.Set<String> fav = new java.util.HashSet<>();
+                root.getAsJsonArray("_fav").forEach(e -> fav.add(e.getAsString()));
+                for (Module m : Modules.ALL) m.favorite = fav.contains(m.id);
+            }
             for (Module m : Modules.ALL) {
                 if (!root.has(m.id)) continue;
                 JsonObject o = root.getAsJsonObject(m.id);

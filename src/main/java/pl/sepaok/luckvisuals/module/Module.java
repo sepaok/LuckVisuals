@@ -9,6 +9,7 @@ public class Module {
     public final Category category;
     public final List<Setting> settings = new ArrayList<>();
     public boolean expanded;
+    public boolean favorite;
     private boolean enabled;
     public boolean noToggle;
 
