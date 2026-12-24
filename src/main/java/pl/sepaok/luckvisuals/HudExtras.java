@@ -36,7 +36,7 @@ public final class HudExtras {
         String[] names = {"W", "A", "S", "D", "LMB", "RMB", "━━"};
         for (int i = 0; i < keys.length; i++) {
             float tgt = keys[i].isDown() ? 1f : 0f;
-            keyAnim[i] += (tgt - keyAnim[i]) * 0.35f;
+            keyAnim[i] += (tgt - keyAnim[i]) * Anim.k(0.35f);
         }
         key(g, f, x0 + k + gap, y0, k, k, names[0], keyAnim[0]);
         key(g, f, x0, y0 + k + gap, k, k, names[1], keyAnim[1]);

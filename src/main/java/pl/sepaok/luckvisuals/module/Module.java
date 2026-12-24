@@ -32,8 +32,12 @@ public class Module {
     public BoolSetting b(String id) { return (BoolSetting) find(id); }
     public NumSetting n(String id) { return (NumSetting) find(id); }
     public ModeSetting m(String id) { return (ModeSetting) find(id); }
+    private final java.util.HashMap<String, Setting> byId = new java.util.HashMap<>();
+
     private Setting find(String id) {
-        for (Setting s : settings) if (s.id.equals(id)) return s;
+        Setting c = byId.get(id);
+        if (c != null) return c;
+        for (Setting s : settings) if (s.id.equals(id)) { byId.put(id, s); return s; }
         throw new IllegalArgumentException(id);
     }
 }

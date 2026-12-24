@@ -30,10 +30,25 @@ public final class HudRenderer {
     };
     private static final Map<String, Integer> maxDur = new HashMap<>();
     private static float cinematic = 0f;
+    private static final DateTimeFormatter HHMM = DateTimeFormatter.ofPattern("HH:mm");
+    private static final List<String> wmParts = new ArrayList<>();
+    private static long wmStamp, potionStamp, comboPunch;
+    private static String coordText;
+    private static long coordX, coordY, coordZ;
+    private static boolean coordDec;
+    private static final List<String[]> potionRows = new ArrayList<>();
+    private static final List<Float> potionFracs = new ArrayList<>();
+    private static final ItemStack[] cdStacks = new ItemStack[TRACKED.length];
+    private static final List<Object[]> cdRows = new ArrayList<>();
+    private static int lastCombo, ringStep = -1, ringR, ringTh, ringCount;
+    private static int[] ringSpans = new int[1024];
+    private static float thHp = -1f;
+    private static String thText = "";
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
+        Anim.tick();
         float partial = delta.getGameTimeDeltaPartialTick(true);
         Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
         pl.sepaok.luckvisuals.fx.World3D.render(g, mc, partial);
@@ -178,7 +193,7 @@ public final class HudRenderer {
     private static void cinematic(GuiGraphics g, int W, int H) {
         Module m = Modules.CINEMATIC;
         float target = m.on() ? m.n("size").f() : 0f;
-        cinematic += (target - cinematic) * 0.12f;
+        cinematic += (target - cinematic) * Anim.k(0.12f);
         int h = Math.round(cinematic);
         if (h <= 0) return;
         g.fill(0, 0, W, h, 0xFF000000);
@@ -189,13 +204,18 @@ public final class HudRenderer {
         Module m = Modules.WATERMARK;
         Font f = mc.font;
         int style = m.m("style").index;
-        List<String> parts = new ArrayList<>();
-        if (style == 0) {
-            if (m.b("fps").value) parts.add(mc.getFps() + " FPS");
-            if (m.b("ping").value) parts.add(ping(mc) + " ms");
-            if (m.b("time").value) parts.add(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
-            if (m.b("server").value) parts.add(mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "singleplayer");
-        } else if (style == 1 && m.b("fps").value) parts.add(mc.getFps() + " FPS");
+        long now = System.currentTimeMillis();
+        if (now - wmStamp > 250) {
+            wmStamp = now;
+            wmParts.clear();
+            if (style == 0) {
+                if (m.b("fps").value) wmParts.add(mc.getFps() + " FPS");
+                if (m.b("ping").value) wmParts.add(ping(mc) + " ms");
+                if (m.b("time").value) wmParts.add(LocalTime.now().format(HHMM));
+                if (m.b("server").value) wmParts.add(mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "singleplayer");
+            } else if (style == 1 && m.b("fps").value) wmParts.add(mc.getFps() + " FPS");
+        }
+        List<String> parts = wmParts;
         String brand = style == 2 ? "luck" : "Luck Visuals";
         int w = f.width(brand) + 18;
         for (String p : parts) w += f.width(p) + 12;
@@ -212,13 +232,21 @@ public final class HudRenderer {
             g.drawString(f, p, x, pos[1] + 5, Theme.TEXT_DIM, true);
             x += f.width(p) + 7;
         }
+        if (Style.glow()) Draw.underline(g, pos[0] + 4, pos[1] + h - 1, w - 8);
     }
 
     private static void coords(GuiGraphics g, Minecraft mc, int W, int[] col) {
         Module m = Modules.COORDS;
         Font f = mc.font;
-        String fmt = m.b("decimals").value ? "%.1f / %.1f / %.1f" : "%.0f / %.0f / %.0f";
-        String pos = "XYZ  " + String.format(fmt, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        boolean dec = m.b("decimals").value;
+        double mul = dec ? 10 : 1;
+        long kx = Math.round(mc.player.getX() * mul), ky = Math.round(mc.player.getY() * mul), kz = Math.round(mc.player.getZ() * mul);
+        if (coordText == null || kx != coordX || ky != coordY || kz != coordZ || dec != coordDec) {
+            coordX = kx; coordY = ky; coordZ = kz; coordDec = dec;
+            String fmt = dec ? "%.1f / %.1f / %.1f" : "%.0f / %.0f / %.0f";
+            coordText = "XYZ  " + String.format(fmt, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        }
+        String pos = coordText;
         String dir = m.b("direction").value ? mc.player.getDirection().getSerializedName() : null;
         int w = f.width(pos) + 18;
         if (dir != null) w = Math.max(w, f.width(dir) + 18);
@@ -228,6 +256,7 @@ public final class HudRenderer {
         Draw.panel(g, p[0], p[1], w, h);
         g.drawString(f, pos, p[0] + 10, p[1] + 5, Theme.TEXT, true);
         if (dir != null) g.drawString(f, dir, p[0] + 10, p[1] + 17, Theme.TEXT_DIM, true);
+        if (Style.glow()) Draw.underline(g, p[0] + 4, p[1] + h - 1, w - 8);
     }
 
     private static String roman(int n) {
@@ -238,8 +267,13 @@ public final class HudRenderer {
     private static void potions(GuiGraphics g, Minecraft mc, int W, int[] col) {
         Module m = Modules.POTIONS;
         Font f = mc.font;
-        List<String[]> rows = new ArrayList<>();
-        List<Float> fracs = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        List<String[]> rows = potionRows;
+        List<Float> fracs = potionFracs;
+        if (now - potionStamp > 200) {
+        potionStamp = now;
+        rows.clear();
+        fracs.clear();
         for (MobEffectInstance e : mc.player.getActiveEffects()) {
             String base = e.getEffect().value().getDisplayName().getString();
             String name = base + (m.b("levels").value ? " " + roman(e.getAmplifier() + 1) : "");
@@ -255,6 +289,7 @@ public final class HudRenderer {
             }
             rows.add(new String[]{name, time});
             fracs.add(frac);
+        }
         }
         if (rows.isEmpty()) return;
         boolean bars = m.b("bars").value;
@@ -278,11 +313,12 @@ public final class HudRenderer {
     private static void cooldowns(GuiGraphics g, Minecraft mc, int W, int H) {
         Module m = Modules.COOLDOWNS;
         Font f = mc.font;
-        List<Object[]> rows = new ArrayList<>();
-        for (Item it : TRACKED) {
-            ItemStack st = new ItemStack(it);
-            float pr = mc.player.getCooldowns().getCooldownPercent(st, 0f);
-            if (pr > 0f) rows.add(new Object[]{st.getHoverName().getString(), pr});
+        List<Object[]> rows = cdRows;
+        rows.clear();
+        for (int i = 0; i < TRACKED.length; i++) {
+            if (cdStacks[i] == null) cdStacks[i] = new ItemStack(TRACKED[i]);
+            float pr = mc.player.getCooldowns().getCooldownPercent(cdStacks[i], 0f);
+            if (pr > 0f) rows.add(new Object[]{cdStacks[i].getHoverName().getString(), pr});
         }
         if (rows.isEmpty()) return;
         int w = 112, h = 20 + rows.size() * 15;
@@ -325,7 +361,8 @@ public final class HudRenderer {
         String name = t.getName().getString();
         g.drawString(f, name, x + 10, y + 6, Theme.TEXT, true);
         if (m.b("hp_text").value) {
-            String s = String.format("%.1f", hp);
+            if (hp != thHp) { thHp = hp; thText = String.format("%.1f", hp); }
+            String s = thText;
             g.drawString(f, s, x + w - 10 - f.width(s), y + 6, hc, true);
         }
         Draw.bar(g, x + 10, y + 18, w - 20, compact ? 4 : 6, frac, hc);
@@ -379,18 +416,28 @@ public final class HudRenderer {
         Font f = mc.font;
         String t = c + (m.m("style").index == 0 ? " COMBO" : "x");
         int y = H / 2 + 26;
-        if (m.m("style").index == 1) {
-            HudLayout.bounds("combo", W / 2 - (int) (f.width(t) * 1.3f / 2f), y, (int) (f.width(t) * 1.3f), 12);
-            float pulse = 1f + 0.25f * Math.max(0f, 1f - (System.currentTimeMillis() % 1000) / 200f);
-            Draw.scaledText(g, f, t, W / 2f - f.width(t) * 1.3f / 2f, y, 1.3f, Theme.accent(), true);
-            return;
-        }
+        long now = System.currentTimeMillis();
+        if (c != lastCombo) { lastCombo = c; comboPunch = now; }
+        float left = 1f - Math.min(1f, (now - comboPunch) / 150f);
+        float punch = 1f + 0.3f * left * left;
+        boolean plain = m.m("style").index == 1;
         int w = f.width(t) + 22, h = m.b("bar").value ? 20 : 18;
         int x = W / 2 - w / 2;
-        HudLayout.bounds("combo", x, y, w, h);
-        Draw.panel(g, x, y, w, h);
-        g.drawString(f, t, x + 11, y + 5, Theme.accent(), true);
-        if (m.b("bar").value) Draw.bar(g, x + 10, y + 15, w - 20, 2, CombatState.comboTimeLeft(), Theme.accentDim());
+        if (plain) HudLayout.bounds("combo", W / 2 - (int) (f.width(t) * 1.3f / 2f), y, (int) (f.width(t) * 1.3f), 12);
+        else HudLayout.bounds("combo", x, y, w, h);
+        float cy = y + (plain ? 6 : h / 2f);
+        g.pose().pushMatrix();
+        g.pose().translate(W / 2f, cy);
+        g.pose().scale(punch, punch);
+        g.pose().translate(-W / 2f, -cy);
+        if (plain) {
+            Draw.scaledText(g, f, t, W / 2f - f.width(t) * 1.3f / 2f, y, 1.3f, Theme.accent(), true);
+        } else {
+            Draw.panel(g, x, y, w, h);
+            g.drawString(f, t, x + 11, y + 5, Theme.accent(), true);
+            if (m.b("bar").value) Draw.bar(g, x + 10, y + 15, w - 20, 2, CombatState.comboTimeLeft(), Theme.accentDim());
+        }
+        g.pose().popMatrix();
     }
 
     private static void cooldownRing(GuiGraphics g, Minecraft mc, int W, int H) {
@@ -400,12 +447,44 @@ public final class HudRenderer {
         int r = m.n("radius").i(), th = m.n("thick").i();
         int cx = W / 2, cy = H / 2;
         int c = 0xFF000000 | Palette.rgb(m.m("color"));
-        int steps = 90;
-        int n = Math.round(steps * (1f - pr));
-        for (int i = 0; i < steps; i++) {
-            double a = -Math.PI / 2 + i * Math.PI * 2 / steps;
-            int x = cx + (int) Math.round(Math.cos(a) * r), y = cy + (int) Math.round(Math.sin(a) * r);
-            g.fill(x, y, x + th, y + th, i < n ? c : 0x55101810);
+        float done = 1f - pr;
+        int step = Math.round(done * 96);
+        if (step != ringStep || r != ringR || th != ringTh) buildRing(step, r, th);
+        float white = Math.max(0f, (done - 0.6f) / 0.4f);
+        int lit = Theme.mix(c, 0xFFFFFFFF, white);
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(0.5f, 0.5f); // podwójna rozdzielczość = gładszy łuk
+        for (int i = 0; i < ringCount; i += 4)
+            g.fill(ringSpans[i], ringSpans[i + 1], ringSpans[i + 2], ringSpans[i + 1] + 1, ringSpans[i + 3] == 1 ? lit : 0x55101810);
+        g.pose().popMatrix();
+    }
+
+    /** Liczy poziome odcinki pierścienia; wywoływane tylko przy zmianie postępu lub rozmiaru. */
+    private static void buildRing(int step, int r, int th) {
+        ringStep = step; ringR = r; ringTh = th; ringCount = 0;
+        float outer = r * 2 + th, inner = r * 2 - th;
+        double limit = step / 96.0 * Math.PI * 2;
+        int o = (int) Math.ceil(outer);
+        for (int y = -o; y < o; y++) {
+            int start = 0, state = -1;
+            for (int x = -o; x <= o; x++) {
+                float px = x + 0.5f, py = y + 0.5f;
+                float d = px * px + py * py;
+                int now = -1;
+                if (x < o && d <= outer * outer && d >= inner * inner) {
+                    double ang = Math.atan2(px, -py);
+                    if (ang < 0) ang += Math.PI * 2;
+                    now = ang <= limit ? 1 : 0;
+                }
+                if (now != state) {
+                    if (state >= 0) {
+                        if (ringCount + 4 > ringSpans.length) ringSpans = java.util.Arrays.copyOf(ringSpans, ringSpans.length * 2);
+                        ringSpans[ringCount++] = start; ringSpans[ringCount++] = y; ringSpans[ringCount++] = x; ringSpans[ringCount++] = state;
+                    }
+                    start = x; state = now;
+                }
+            }
         }
     }
 
@@ -414,7 +493,7 @@ public final class HudRenderer {
         Module m = Modules.DAMAGE_NUMBERS;
         long now = System.currentTimeMillis();
         long dur = (long) m.n("duration").value;
-        for (Effects.FloatText ft : new ArrayList<>(Effects.floats)) {
+        for (Effects.FloatText ft : Effects.floats) {
             float t = Math.min(1f, (now - ft.start) / (float) dur);
             float ease = 1f - (1f - t) * (1f - t);
             int alpha = (int) (255 * (t < 0.7f ? 1f : (1f - (t - 0.7f) / 0.3f)));

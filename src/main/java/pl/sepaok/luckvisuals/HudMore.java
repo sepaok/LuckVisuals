@@ -23,9 +23,9 @@ public final class HudMore {
         Font f = mc.font;
         var p = mc.player;
         float hp = p.getHealth(), max = Math.max(1f, p.getMaxHealth()), abs = p.getAbsorptionAmount();
-        hpAnim += (hp - hpAnim) * 0.2f;
+        hpAnim += (hp - hpAnim) * Anim.k(0.2f);
         int food = p.getFoodData().getFoodLevel();
-        foodAnim += (food - foodAnim) * 0.2f;
+        foodAnim += (food - foodAnim) * Anim.k(0.2f);
         int w = m.n("width").i(), h = 16 + (m.b("hunger").value ? 12 : 0) + (m.b("xp").value ? 8 : 0);
         int x = W / 2 - w / 2 + m.n("x").i(), y = H - 62 - h;
         HudLayout.bounds("health", x, y, w, h);

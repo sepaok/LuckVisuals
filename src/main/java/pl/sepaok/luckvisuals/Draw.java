@@ -73,11 +73,37 @@ public final class Draw {
         if (Style.bar()) rrect(g, x + 3, y + 4, 2, Math.max(2, h - 8), 1, Theme.accent());
     }
 
+    /** Prostokąt ze ściętymi narożnikami i pionowym gradientem (3 wywołania). */
+    private static void pill(GuiGraphics g, int x, int y, int w, int h, int top, int bottom) {
+        if (w <= 2 || h <= 2) { g.fillGradient(x, y, x + w, y + h, top, bottom); return; }
+        g.fillGradient(x + 1, y, x + w - 1, y + h, top, bottom);
+        g.fillGradient(x, y + 1, x + 1, y + h - 1, top, bottom);
+        g.fillGradient(x + w - 1, y + 1, x + w, y + h - 1, top, bottom);
+    }
+
     public static void bar(GuiGraphics g, int x, int y, int w, int h, float frac, int color) {
         frac = Math.max(0f, Math.min(1f, frac));
-        rrect(g, x, y, w, h, h / 2, 0xFF152019);
+        pill(g, x, y, w, h, 0xFF0E1611, 0xFF1A281F);
         int fw = Math.round(w * frac);
-        if (fw > 0) rrect(g, x, y, Math.max(fw, h), h, h / 2, color);
+        if (fw <= 0) return;
+        fw = Math.min(w, Math.max(fw, h));
+        if (!Style.glow()) { pill(g, x, y, fw, h, color, color); return; }
+        int a = color >>> 24, rgb = color & 0xFFFFFF;
+        g.fill(x - 1, y - 1, x + fw + 1, y + h + 1, ((a * 40 / 255) << 24) | rgb);
+        g.fill(x - 2, y, x + fw + 2, y + h, ((a * 20 / 255) << 24) | rgb);
+        pill(g, x, y, fw, h, Theme.mix(color, (a << 24) | 0xFFFFFF, 0.35f), Theme.mix(color, a << 24, 0.3f));
+    }
+
+    /** Pozioma linia 1 px z gradientem o 3 punktach (gradient pionowy obrócony o 90 stopni). */
+    public static void underline(GuiGraphics g, int x, int y, int w) {
+        int mid = Theme.accent(), edge = Theme.accentSoft(0x10);
+        int half = w / 2;
+        g.pose().pushMatrix();
+        g.pose().translate(x + w, y);
+        g.pose().rotate((float) (Math.PI / 2));
+        g.fillGradient(0, 0, 1, w - half, edge, mid);
+        g.fillGradient(0, w - half, 1, w, mid, edge);
+        g.pose().popMatrix();
     }
 
     public static void text(GuiGraphics g, Font f, String s, int x, int y, int color, boolean shadow) {

@@ -190,7 +190,7 @@ public class DeckScreen extends Screen {
         int contentH = rows * (CARD_H + GAP);
         int max = Math.max(0, contentH - viewH);
         scrollTarget = Math.max(0, Math.min(max, scrollTarget));
-        scroll += (scrollTarget - scroll) * 0.3f;
+        scroll += (scrollTarget - scroll) * pl.sepaok.luckvisuals.Anim.k(0.3f);
         gridRect = new int[]{M, GRID_TOP, availW, viewH};
 
         if (mods.isEmpty()) {
@@ -334,7 +334,7 @@ public class DeckScreen extends Screen {
         int viewH = ly1 - ly0;
         int max = Math.max(0, contentH - viewH);
         dScrollTarget = Math.max(0, Math.min(max, dScrollTarget));
-        dScroll += (dScrollTarget - dScroll) * 0.3f;
+        dScroll += (dScrollTarget - dScroll) * pl.sepaok.luckvisuals.Anim.k(0.3f);
         g.disableScissor();
         clipT = 0; clipB = Integer.MAX_VALUE;
         if (max > 0) {
