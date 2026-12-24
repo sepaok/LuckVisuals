@@ -19,6 +19,7 @@ public final class Music {
     public static int seekCount;
 
     private static long lastNanos;
+    private static MediaWatcher.Info seen;
 
     public static void update() {
         long nanos = System.nanoTime();
@@ -27,12 +28,16 @@ public final class Music {
         lastNanos = nanos;
 
         info = MediaWatcher.get();
-        if (info == null) { key = ""; lines = null; index = -1; return; }
+        if (info == null) { seen = null; key = ""; lines = null; index = -1; return; }
         long now = System.currentTimeMillis();
-        boolean fresh = !info.key().equals(key);
-        if (fresh) { key = info.key(); trackChanged = now; index = -1; lines = null; }
-        boolean online = Modules.LYRICS.b("online").value;
-        lines = LyricsProvider.get(info.artist, info.title, info.end, online);
+        boolean fresh = false;
+        if (info != seen) { // nowy odczyt z systemu (co ok. 400 ms), nie co klatkę
+            seen = info;
+            String k = info.key();
+            fresh = !k.equals(key);
+            if (fresh) { key = k; trackChanged = now; index = -1; lines = null; }
+            lines = LyricsProvider.get(info.artist, info.title, info.end, Modules.LYRICS.b("online").value);
+        }
 
         // zegar: płynie sam, a drobne błędy systemowe są korygowane stopniowo (bez cofania linii)
         double real = info.position() + Modules.LYRICS.n("offset").value / 1000.0;
