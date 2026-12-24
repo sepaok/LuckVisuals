@@ -58,15 +58,80 @@ public final class TargetAura {
         double ph = Palette.phase();
         int c1 = Palette.rgb(m.m("color").index, ph), c2 = Palette.rgb(m.m("color2").index, ph);
         int layers = m.n("layers").i();
-        int style = m.m("style").index;
+        int style = m.m("look").index;
         double h = e.getBbHeight();
 
         switch (style) {
-            case 1: halo(x, y + 0.02, z, r, time, thick, glow, c1, c2, layers, m); break;
-            case 2: pillar(x, y, z, r, h, time, thick, glow, c1, c2, layers, m); break;
-            case 3: crown(x, y + h + 0.25, z, r, time, thick, glow, c1, c2, layers, m); break;
-            case 4: orbit(x, y, z, r, h, time, thick, glow, c1, c2, m); break;
-            default: rune(x, y + 0.02, z, r, time, thick, glow, c1, c2, layers, m);
+            case 1: rune(x, y + 0.02, z, r, time, thick, glow, c1, c2, layers, m); break;
+            case 2: halo(x, y + 0.02, z, r, time, thick, glow, c1, c2, layers, m); break;
+            case 3: pillar(x, y, z, r, h, time, thick, glow, c1, c2, layers, m); break;
+            case 4: crown(x, y + h + 0.25, z, r, time, thick, glow, c1, c2, layers, m); break;
+            case 5: orbit(x, y, z, r, h, time, thick, glow, c1, c2, m); break;
+            default: swirl(x, y, z, r, h, time, m.n("thickness").value, alpha, c1, c2, layers, e.getBbWidth());
+        }
+    }
+
+    // ───────── Swirl: świecące wstęgi owijające postać + krąg na ziemi ─────────
+    private static final double[][] ORBITS = { // pochylenie x, pochylenie z, wysokość (ułamek), faza
+            {0.42, 0.12, 0.58, 0.3}, {-0.35, 0.30, 0.42, 2.4}, {0.12, -0.48, 0.74, 4.4}, {-0.20, -0.25, 0.25, 1.4}};
+
+    // obrys postaci na ekranie: to, co jest za nią, przygasa (GUI nie ma testu głębokości)
+    private static double bodyX, bodyTop, bodyBottom, bodyHalf, bodyDepth;
+
+    private static double hiding(double x, double y, double z) {
+        if (!Fx3D.project(x, y, z)) return 1;
+        boolean behind = Fx3D.lastDepth() > bodyDepth && Math.abs(Fx3D.lastX() - bodyX) < bodyHalf
+                && Fx3D.lastY() > bodyTop && Fx3D.lastY() < bodyBottom;
+        return behind ? 0.12 : 1;
+    }
+
+    private static void band(double x1, double y1, double z1, double x2, double y2, double z2, double width, int rgb, double a) {
+        int alpha = (int) (a * hiding((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2));
+        Fx3D.ribbon(x1, y1, z1, x2, y2, z2, width, rgb, alpha);
+    }
+
+    private static void swirl(double x, double y, double z, double r, double h, double time, double thick, double alpha,
+                              int c1, int c2, int layers, double width) {
+        bodyHalf = -1;
+        if (Fx3D.project(x, y + h * 0.5, z)) {
+            bodyX = Fx3D.lastX(); bodyDepth = Fx3D.lastDepth();
+            bodyHalf = width * 0.55 * Fx3D.screenFocal() / bodyDepth;
+            double half = h * 0.5 * Fx3D.screenFocal() / bodyDepth;
+            bodyTop = Fx3D.lastY() - half; bodyBottom = Fx3D.lastY() + half;
+        }
+        // krąg na ziemi
+        int n = 48;
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / n, b = (i + 1) * Math.PI * 2 / n;
+            double ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+            double R = r * 1.25, in = r * 0.9;
+            band(x + ca * R, y + 0.03, z + sa * R, x + cb * R, y + 0.03, z + sb * R, 0.34 * thick, c1, 75 * alpha);
+            band(x + ca * R, y + 0.03, z + sa * R, x + cb * R, y + 0.03, z + sb * R, 0.07 * thick, Fx3D.blend(c1, 0xFFFFFF, 0.5), 230 * alpha);
+            band(x + ca * in, y + 0.03, z + sa * in, x + cb * in, y + 0.03, z + sb * in, 0.04 * thick, c2, 140 * alpha);
+        }
+        // wstęgi z jasną głową i gasnącym ogonem
+        int ribbons = Math.min(ORBITS.length, layers + 1), seg = 30;
+        for (int k = 0; k < ribbons; k++) {
+            double[] o = ORBITS[k];
+            int col = k % 2 == 0 ? c1 : c2;
+            double head = time * (2.2 + k * 0.25) + o[3];
+            double yc = y + h * o[2] + 0.08 * Math.sin(time * 1.4 + k * 2);
+            double px = 0, py = 0, pz = 0;
+            for (int i = 0; i <= seg; i++) {
+                double a = head - 4.8 * i / seg, cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+                double nx = x + cx, ny = yc + cx * o[1] + cz * o[0], nz = z + cz;
+                if (i > 0) {
+                    double fd = 1 - (i - 1) / (double) seg;
+                    band(px, py, pz, nx, ny, nz, 0.32 * thick * (0.35 + 0.65 * fd), col, 135 * fd * alpha);
+                    band(px, py, pz, nx, ny, nz, 0.085 * thick * (0.3 + 0.7 * fd), Fx3D.blend(col, 0xFFFFFF, 0.65 * fd), 255 * fd * alpha);
+                }
+                px = nx; py = ny; pz = nz;
+            }
+            double cx = Math.cos(head) * r, cz = Math.sin(head) * r;
+            double hx = x + cx, hy = yc + cx * o[1] + cz * o[0], hz = z + cz;
+            double vis = hiding(hx, hy, hz) * alpha;
+            Fx3D.sprite(hx, hy, hz, 0.5 * thick, 0f, Sprites.ORB, col, (int) (230 * vis));
+            Fx3D.sprite(hx, hy, hz, 0.2 * thick, 0f, Sprites.ORB, 0xFFFFFF, (int) (255 * vis));
         }
     }
 

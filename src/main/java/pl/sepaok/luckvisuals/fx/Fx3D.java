@@ -25,6 +25,7 @@ public final class Fx3D {
     private static int n;
     private static int[] spr = new int[4096];
     private static float[] rot = new float[4096];
+    private static float[] len = new float[4096];
 
     private static boolean shared;
 
@@ -105,6 +106,24 @@ public final class Fx3D {
         n++;
     }
 
+    /** Gładki odcinek wstęgi o szerokości width (w metrach) między dwoma punktami świata. */
+    public static void ribbon(double x1, double y1, double z1, double x2, double y2, double z2, double width, int rgb, int alpha) {
+        if (n >= maxDots || alpha < 4 || !project(x1, y1, z1)) return;
+        double ax = P[0], ay = P[1], az = P[2];
+        if (!project(x2, y2, z2)) return;
+        if (n >= keys.length) grow();
+        double dx = P[0] - ax, dy = P[1] - ay, depth = (az + P[2]) / 2;
+        double l = Math.sqrt(dx * dx + dy * dy);
+        if (l > W) return; // odcinek tuż przy kamerze
+        sx[n] = (float) (ax + dx / 2); sy[n] = (float) (ay + dy / 2);
+        len[n] = (float) (l * 1.25); // końce tekstury nachodzą na sąsiednie odcinki
+        rad[n] = (float) Math.max(0.8, Math.min(40.0, width * focal / depth / 2.0));
+        rot[n] = (float) Math.atan2(dy, dx);
+        col[n] = (Math.min(255, alpha) << 24) | (rgb & 0xFFFFFF); glow[n] = 0f; spr[n] = Sprites.STREAK;
+        keys[n] = ((long) (depth * 1000) << 32) | n;
+        n++;
+    }
+
     /** Odcinek [t0,t1] linii z zadanym krokiem między kropkami (rzadsze kropki = mniej rysowania). */
     public static void segment(double x1, double y1, double z1, double x2, double y2, double z2, double t0, double t1,
                                double size, double step, int rgb, double glowAmt) {
@@ -152,7 +171,7 @@ public final class Fx3D {
     private static void grow() {
         int s = keys.length * 2;
         keys = Arrays.copyOf(keys, s); sx = Arrays.copyOf(sx, s); sy = Arrays.copyOf(sy, s);
-        rad = Arrays.copyOf(rad, s); spr = Arrays.copyOf(spr, s); rot = Arrays.copyOf(rot, s); col = Arrays.copyOf(col, s); glow = Arrays.copyOf(glow, s);
+        rad = Arrays.copyOf(rad, s); spr = Arrays.copyOf(spr, s); rot = Arrays.copyOf(rot, s); len = Arrays.copyOf(len, s); col = Arrays.copyOf(col, s); glow = Arrays.copyOf(glow, s);
     }
 
     /** Sortuje od najdalszych i rysuje; kropki rysowane minimalną liczbą wywołań fill. */
@@ -163,6 +182,10 @@ public final class Fx3D {
             int i = (int) (keys[k] & 0xFFFFFFFFL);
             float r = rad[i];
             float x = sx[i], y = sy[i];
+            if (spr[i] == Sprites.STREAK) {
+                Sprites.draw(g, Sprites.STREAK, x, y, len[i], r * 2f, rot[i], col[i]);
+                continue;
+            }
             if (spr[i] != Sprites.DOT) {
                 Sprites.draw(g, spr[i], x, y, r * 2f, rot[i], col[i]);
                 continue;

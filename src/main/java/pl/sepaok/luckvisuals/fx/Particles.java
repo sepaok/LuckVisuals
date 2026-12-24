@@ -37,10 +37,12 @@ public final class Particles {
         p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.gravity = gravity; p.drag = drag;
         p.size = (float) (size * (0.75 + RNG.nextDouble() * 0.5));
         p.life = (float) (life * (0.75 + RNG.nextDouble() * 0.5));
-        p.sprite = sprite; p.rgb = rgb;
+        p.sprite = sprite;
+        p.rgb = sprite == Sprites.PUFF ? rgb : Fx3D.blend(rgb, 0xFFFFFF, 0.3); // jaśniejsze, „świecące” kolory
+        if (sprite != Sprites.PUFF) p.size *= 1.5f; // kształt ma wokół siebie poświatę
         if (sprite != Sprites.ORB && sprite != Sprites.DOT && sprite != Sprites.RING && sprite != Sprites.PUFF) {
-            p.rot = RNG.nextFloat() * 6.28f;
-            p.spin = (RNG.nextFloat() - 0.5f) * 3f;
+            p.rot = (RNG.nextFloat() - 0.5f) * 1.2f; // lekkie przechylenie, serca nie stają do góry nogami
+            p.spin = (RNG.nextFloat() - 0.5f) * 0.8f;
         }
         list.add(p);
     }

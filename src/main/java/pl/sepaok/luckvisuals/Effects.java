@@ -50,10 +50,13 @@ public final class Effects {
     private static int lastTotems = -1;
     private static int ambientAcc = 0;
 
-    /** Typy z menu: 0 Orb, 1 Star, 2 Diamond, 3 Clover, 4 Shard, 5 Flake. */
-    private static final int[] TYPES = {Sprites.ORB, Sprites.STAR, Sprites.DIAMOND, Sprites.CLOVER, Sprites.SHARD, Sprites.FLAKE};
+    /** Kształty z menu: 0 Mix, 1 Orb, 2 Star, 3 Heart, 4 Diamond, 5 Clover, 6 Flake. */
+    private static final int[] TYPES = {Sprites.ORB, Sprites.STAR, Sprites.HEART, Sprites.DIAMOND, Sprites.CLOVER, Sprites.FLAKE};
+    private static final int[] MIX = {Sprites.STAR, Sprites.HEART, Sprites.ORB, Sprites.STAR};
 
-    private static int sprite(int type) { return TYPES[Math.floorMod(type, TYPES.length)]; }
+    private static int sprite(int type) {
+        return type == 0 ? MIX[RNG.nextInt(MIX.length)] : TYPES[Math.floorMod(type - 1, TYPES.length)];
+    }
 
     private static double rnd() { return RNG.nextDouble() - 0.5; }
 
@@ -75,7 +78,7 @@ public final class Effects {
             double sp = hp.n("speed").value * 16, spread = hp.n("spread").value, size = 0.13 * hp.n("scale").value;
             for (int i = 0; i < n; i++) {
                 int rgb = ci == 8 ? Palette.rgb(8, RNG.nextDouble()) : Palette.rgb(hp.m("color"));
-                Particles.spawn(sprite(hp.m("type").index), rgb, cx, cy, cz,
+                Particles.spawn(sprite(hp.m("shape").index), rgb, cx, cy, cz,
                         rnd() * spread * sp * 2, (RNG.nextDouble() - 0.25) * spread * sp * 2, rnd() * spread * sp * 2,
                         size, 0.7, 4.0, 3.0);
             }
@@ -125,7 +128,7 @@ public final class Effects {
                     break;
                 }
                 case 2: // Fountain
-                    Particles.spawn(i % 2 == 0 ? Sprites.CLOVER : Sprites.DIAMOND, rgb, cx, cy, cz,
+                    Particles.spawn(i % 2 == 0 ? Sprites.HEART : Sprites.STAR, rgb, cx, cy, cz,
                             Math.cos(a) * 2.5 * speed * RNG.nextDouble(), (2 + RNG.nextDouble() * 4) * speed, Math.sin(a) * 2.5 * speed * RNG.nextDouble(),
                             0.18, 1.6, 9.0, 0.7);
                     break;
@@ -135,7 +138,7 @@ public final class Effects {
                     break;
                 default: { // Burst
                     double sp = (1.0 + RNG.nextDouble() * 4) * speed;
-                    Particles.spawn(i % 3 == 0 ? Sprites.STAR : Sprites.ORB, rgb, cx, cy, cz,
+                    Particles.spawn(MIX[i % MIX.length], rgb, cx, cy, cz,
                             Math.cos(a) * sp, 2.0 + RNG.nextDouble() * 3, Math.sin(a) * sp, 0.17, 1.0, 8.0, 2.0);
                 }
             }
@@ -255,7 +258,7 @@ public final class Effects {
                 double sp = jp.n("spread").value * 8;
                 for (int i = 0; i < jp.n("count").i(); i++) {
                     double a = RNG.nextDouble() * Math.PI * 2;
-                    Particles.spawn(sprite(jp.m("type").index), Palette.rgb(jp.m("color")), p.getX(), p.getY() + 0.15, p.getZ(),
+                    Particles.spawn(sprite(jp.m("shape").index), Palette.rgb(jp.m("color")), p.getX(), p.getY() + 0.15, p.getZ(),
                             Math.cos(a) * sp, 0.6 + RNG.nextDouble() * 1.4, Math.sin(a) * sp, 0.14, 0.8, 3.0, 3.0);
                 }
             }
@@ -266,7 +269,7 @@ public final class Effects {
         Module tr = Modules.TRAILS;
         if (tr.on() && p.getDeltaMovement().horizontalDistanceSqr() > 0.0025) {
             for (int i = 0; i < tr.n("density").i(); i++) {
-                Particles.spawn(sprite(tr.m("type").index), Palette.rgb(tr.m("color")),
+                Particles.spawn(sprite(tr.m("shape").index), Palette.rgb(tr.m("color")),
                         p.getX() + rnd() * 0.4, p.getY() + 0.15 + RNG.nextDouble() * 0.25, p.getZ() + rnd() * 0.4,
                         0, 0.2, 0, 0.12, 0.9, 0, 0);
             }
@@ -299,10 +302,12 @@ public final class Effects {
             double t = (now - r.start) / (double) r.duration;
             double radius = 0.3 + (r.maxR - 0.3) * (1 - (1 - t) * (1 - t));
             int alpha = (int) (255 * (1 - t));
-            int n = r.points * 2;
+            int n = Math.max(40, r.points);
             for (int i = 0; i < n; i++) {
-                double a = i * Math.PI * 2 / n;
-                Fx3D.dotA(r.x + Math.cos(a) * radius, r.y, r.z + Math.sin(a) * radius, 0.05, r.rgb, alpha, i % 6 == 0 ? 0.6 : 0);
+                double a = i * Math.PI * 2 / n, b = (i + 1) * Math.PI * 2 / n;
+                double x1 = r.x + Math.cos(a) * radius, z1 = r.z + Math.sin(a) * radius, x2 = r.x + Math.cos(b) * radius, z2 = r.z + Math.sin(b) * radius;
+                Fx3D.ribbon(x1, r.y, z1, x2, r.y, z2, 0.3, r.rgb, alpha * 2 / 5);
+                Fx3D.ribbon(x1, r.y, z1, x2, r.y, z2, 0.07, Fx3D.blend(r.rgb, 0xFFFFFF, 0.5), alpha);
             }
         }
 
@@ -311,11 +316,8 @@ public final class Effects {
             int alpha = (int) (255 * (1 - (now - b.start) / 350.0));
             double[] p = b.xyz;
             for (int i = 0; i + 5 < p.length; i += 3) {
-                for (int k = 0; k < 8; k++) {
-                    double t = k / 8.0;
-                    Fx3D.dotA(p[i] + (p[i + 3] - p[i]) * t, p[i + 1] + (p[i + 4] - p[i + 1]) * t, p[i + 2] + (p[i + 5] - p[i + 2]) * t,
-                            0.09, 0xDFFFEA, alpha, k % 3 == 0 ? 1.0 : 0);
-                }
+                Fx3D.ribbon(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], 0.5, Theme.accentRgb(), alpha / 2);
+                Fx3D.ribbon(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], 0.1, 0xF4FFF8, alpha);
             }
         }
 

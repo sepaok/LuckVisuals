@@ -6,7 +6,7 @@ public final class Modules {
     private Modules() {}
     private static Module m(String id, String name, Category c, String d, boolean def) { return new Module(id, name, c, d, def); }
 
-    private static final String[] PARTICLES = {"Orb", "Star", "Diamond", "Clover", "Shard", "Flake"};
+    private static final String[] PARTICLES = {"Mix", "Orb", "Star", "Heart", "Diamond", "Clover", "Flake"};
 
     // ───────── COMBAT ─────────
     public static final Module HIT_MARKER = m("hit_marker", "Hit Marker", Category.COMBAT, "Znacznik przy celowniku po trafieniu.", true)
@@ -20,7 +20,7 @@ public final class Modules {
             .bool("decimals", "Miejsca dziesiętne", true).bool("shadow", "Cień tekstu", true)
             .color("color", "Kolor", 3).color("crit_color", "Kolor krytyka", 4);
     public static final Module HIT_PARTICLES = m("hit_particles", "Hit Particles", Category.COMBAT, "Cząsteczki w miejscu trafienia.", true)
-            .mode("type", "Typ", 0, PARTICLES).num("count", "Ilość", 14, 2, 60, 1)
+            .mode("shape", "Kształt", 0, PARTICLES).num("count", "Ilość", 14, 2, 60, 1)
             .num("speed", "Prędkość", 0.25, 0.05, 1.0, 0.05).num("spread", "Rozrzut", 0.4, 0.1, 1.2, 0.1)
             .num("scale", "Rozmiar", 1.0, 0.5, 3.0, 0.1).color("color", "Kolor", 0);
     public static final Module HIT_BUBBLES = m("hit_bubbles", "Hit Bubbles", Category.COMBAT, "Lekkie, unoszące się iskry po trafieniu.", true)
@@ -30,7 +30,7 @@ public final class Modules {
             .num("radius", "Promień", 0.7, 0.3, 2.0, 0.1).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
             .num("points", "Punkty", 3, 1, 10, 1).color("color", "Kolor", 0);
     public static final Module TARGET_AURA = m("target_aura", "Target Aura", Category.COMBAT, "Świecąca aura 3D na celu, gdy na niego celujesz lub go bijesz.", true)
-            .mode("style", "Styl", 0, "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
+            .mode("look", "Styl", 0, "Swirl", "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
             .bool("aim", "Gdy celujesz", true).bool("hit", "Po trafieniu", true)
             .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
             .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.4, 0.0, 3.0, 0.2)
@@ -119,13 +119,13 @@ public final class Modules {
             .num("radius", "Zasięg", 1.5, 0.5, 3.0, 0.1).num("duration", "Czas [tick]", 10, 4, 30, 1)
             .num("points", "Punkty", 28, 12, 60, 2).num("layers", "Warstwy", 1, 1, 3, 1).color("color", "Kolor", 0);
     public static final Module JUMP_PARTICLES = m("jump_particles", "Jump Particles", Category.WORLD, "Cząsteczki przy skoku.", false)
-            .mode("type", "Typ", 0, PARTICLES).num("count", "Ilość", 10, 2, 40, 1).num("spread", "Rozrzut", 0.3, 0.1, 1.0, 0.1)
+            .mode("shape", "Kształt", 0, PARTICLES).num("count", "Ilość", 10, 2, 40, 1).num("spread", "Rozrzut", 0.3, 0.1, 1.0, 0.1)
             .color("color", "Kolor", 0);
     public static final Module AMBIENT = m("ambient", "Ambient Particles", Category.WORLD, "Unoszące się cząsteczki wokół ciebie.", false)
             .mode("type", "Typ", 1, "Orb", "Flake", "Star", "Clover").num("rate", "Ilość / s", 3, 1, 12, 1)
             .num("range", "Zasięg", 6, 2, 16, 1).color("color", "Kolor", 1);
     public static final Module TRAILS = m("trails", "Trails", Category.WORLD, "Ślad cząsteczek za tobą.", false)
-            .mode("type", "Typ", 0, PARTICLES).num("density", "Gęstość", 2, 1, 8, 1).color("color", "Kolor", 0);
+            .mode("shape", "Kształt", 0, PARTICLES).num("density", "Gęstość", 2, 1, 8, 1).color("color", "Kolor", 0);
     public static final Module JUMP_SEAL = m("jump_seal", "Jump Seal", Category.WORLD, "Magiczny krąg rysowany na ziemi po skoku (nie z cząsteczek).", true)
             .mode("shape", "Kształt", 0, "Ring", "Star", "Clover", "Hexagram", "Spiral")
             .num("radius", "Promień", 1.6, 0.6, 3.5, 0.1).num("duration", "Czas [s]", 1.4, 0.5, 4.0, 0.1)
@@ -169,7 +169,7 @@ public final class Modules {
             .num("scale", "Rozmiar", 1.0, 0.5, 2.5, 0.1).num("height", "Wysokość", 0.2, -0.5, 1.0, 0.05).num("side", "Odsunięcie", 0.8, 0.2, 2.0, 0.1)
             .num("follow", "Szybkość podążania", 1.5, 0.4, 4.0, 0.1).bool("sparkles", "Iskry", true).color("color", "Kolor", 0);
     public static final Module PLAYER_AURA = m("player_aura", "Player Aura", Category.COSMETICS, "Aura 3D wokół ciebie (widoczna w 3. osobie).", false)
-            .mode("style", "Styl", 0, "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
+            .mode("look", "Styl", 0, "Swirl", "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
             .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
             .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.4, 0.0, 3.0, 0.2)
             .num("layers", "Warstwy", 2, 1, 3, 1).bool("sweep", "Jasny łuk", true).bool("ticks", "Znaczniki run", true)

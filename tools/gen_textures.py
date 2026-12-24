@@ -1,6 +1,6 @@
 # Generator własnych tekstur Luck Visuals (białe z przezroczystością, barwione w grze)
 import math, zlib, struct, os, json
-N, SS = 32, 4
+N, SS = 64, 3
 OUT = "src/main/resources/assets/luckvisuals/textures/fx"
 
 def png(path, w, h, px):
@@ -13,34 +13,58 @@ def clamp(v): return max(0.0, min(1.0, v))
 def edge(d, soft=0.05): return clamp(0.5 - d / soft)          # d < 0 = wnętrze
 def halo(r, k): return math.exp(-(r*r) * k) * clamp((1 - r) * 4)
 
-def dot(x, y):     return edge(math.hypot(x, y) - 0.9, 0.12)
+def smooth(v): v = clamp(v); return v*v*(3-2*v)
+def glow(d, k=5.5):                      # miękka poświata na zewnątrz kształtu
+    return 0.62 * math.exp(-max(0.0, d) * k)
+def fade(x, y): return smooth((1 - math.hypot(x, y)) * 3.5)   # nic nie dotyka krawędzi
+def lit(d, x, y, soft=0.07, k=5.5):
+    return clamp(max(edge(d, soft), glow(d, k))) * (fade(x, y) if d > 0 else 1)
+
+def seg(px, py, ax, ay, bx, by):
+    vx, vy, wx, wy = bx-ax, by-ay, px-ax, py-ay
+    t = clamp((wx*vx+wy*vy)/(vx*vx+vy*vy))
+    return math.hypot(wx-vx*t, wy-vy*t)
+def poly(x, y, pts):                     # odległość ze znakiem do wielokąta
+    d, inside = 9.0, False
+    for i in range(len(pts)):
+        ax, ay = pts[i]; bx, by = pts[i-1]
+        d = min(d, seg(x, y, ax, ay, bx, by))
+        if (ay > y) != (by > y) and x < (bx-ax)*(y-ay)/(by-ay)+ax: inside = not inside
+    return -d if inside else d
+
+STAR = [((0.56 if i % 2 == 0 else 0.27) * math.sin(i*math.pi/5), -(0.56 if i % 2 == 0 else 0.27) * math.cos(i*math.pi/5)) for i in range(10)]
+def heart_pts():
+    out = []
+    for i in range(48):
+        t = i/48*2*math.pi
+        out.append((0.5*math.sin(t)**3, -0.5*(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t))/16 - 0.04))
+    return out
+HEART = heart_pts()
+
+def dot(x, y):     return edge(math.hypot(x, y) - 0.9, 0.1)
 def orb(x, y):
     r = math.hypot(x, y)
-    return clamp(edge(r - 0.28, 0.16) + 0.6 * halo(r, 4.5))
-def star(x, y):
-    a, b = abs(x), abs(y)
-    d = a**0.5 + b**0.5 - 0.96                                 # czteroramienna gwiazdka
-    return clamp(edge(d, 0.12) + 0.4 * halo(math.hypot(x, y), 9))
+    return clamp(0.95*math.exp(-r*r*16) + 0.5*math.exp(-r*r*4)) * fade(x, y)
+def star(x, y):    return lit(poly(x, y, STAR) - 0.05, x, y)
+def heart(x, y):   return lit(poly(x, y, HEART) - 0.02, x, y)
 def ring(x, y):
-    r = math.hypot(x, y); d = abs(r - 0.68)
-    return clamp(edge(d - 0.07, 0.07) + 0.35 * math.exp(-d*d*60))
-def diamond(x, y):
-    d = abs(x) / 0.62 + abs(y) / 0.9 - 1
-    return clamp(edge(abs(d + 0.08) - 0.08, 0.1) + 0.35 * edge(d, 0.1))
+    d = abs(math.hypot(x, y) - 0.5) - 0.05
+    return lit(d, x, y, 0.06, 8)
+def diamond(x, y): return lit((abs(x)/0.4 + abs(y)/0.62 - 1) * 0.34, x, y)
 def clover(x, y):
-    d = min(math.hypot(x - px, y - py) - 0.36 for px, py in ((0.4,0),(-0.4,0),(0,0.4),(0,-0.4)))
-    return edge(d, 0.08) * (0.55 + 0.45 * clamp(math.hypot(x, y) * 1.6))
-def shard(x, y):
-    d = max(-y * 0.45 + abs(x) * 1.0 - 0.36, y - 0.6)
-    return edge(d, 0.08) * (0.65 + 0.35 * clamp(x * 3 + 0.5))
+    d = min(math.hypot(x-px, y-py) - 0.23 for px, py in ((0.26,0),(-0.26,0),(0,0.26),(0,-0.26)))
+    return lit(d, x, y, 0.07, 6)
+def shard(x, y):   return lit(poly(x, y, [(0,-0.62),(0.3,0.4),(-0.34,0.26)]), x, y)
 def flake(x, y):
     r = math.hypot(x, y); t = math.atan2(y, x)
     a = ((t + math.pi/6) % (math.pi/3)) - math.pi/6
-    arm = edge(max(abs(r * math.sin(a)) - 0.06, r - 0.85), 0.08)
-    return clamp(arm + edge(r - 0.2, 0.1) + 0.2 * halo(r, 5))
+    d = min(max(abs(r*math.sin(a)) - 0.045, r - 0.62), r - 0.13)
+    return lit(d, x, y, 0.06, 9)
 def puff(x, y):    return halo(math.hypot(x, y), 2.6) * 0.85
+def streak(x, y):  # przekrój wstęgi: jasny środek i miękkie brzegi, stały wzdłuż
+    return clamp(0.8*math.exp(-y*y*22) + 0.35*math.exp(-y*y*4)) * smooth((1-abs(y))*3) * clamp((1-abs(x))/0.4)   # końce nachodzą na sąsiedni odcinek
 
-sprites = dict(dot=dot, orb=orb, star=star, ring=ring, diamond=diamond, clover=clover, shard=shard, flake=flake, puff=puff)
+sprites = dict(dot=dot, orb=orb, star=star, ring=ring, diamond=diamond, clover=clover, shard=shard, flake=flake, puff=puff, heart=heart, streak=streak)
 os.makedirs(OUT, exist_ok=True)
 data = {}
 for name, f in sprites.items():
@@ -54,7 +78,7 @@ for name, f in sprites.items():
     open(f"{OUT}/{name}.png.mcmeta", "w").write(json.dumps({"texture": {"blur": True, "clamp": True}}))
 
 # podgląd (powiększony, zielone na czarnym)
-S, C = 4, 3
+S, C = 2, 4
 cell = N*S + 24
 rows = (len(data) + C - 1) // C
 W, H = cell*C, cell*rows
@@ -65,6 +89,6 @@ for k, px in enumerate(data.values()):
         for x in range(N*S):
             a = px[((y//S)*N + x//S)*4 + 3] / 255
             o = ((oy+y)*W + ox+x)*4
-            for c, v in enumerate((57, 224, 122)):
+            for c, v in enumerate((110, 240, 160)):
                 img[o+c] = round(img[o+c]*(1-a) + v*a)
 png("/home/claude/work/tekstury.png", W, H, img)
