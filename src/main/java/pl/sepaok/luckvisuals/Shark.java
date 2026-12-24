@@ -3,11 +3,8 @@ package pl.sepaok.luckvisuals;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import pl.sepaok.luckvisuals.module.Module;
 import pl.sepaok.luckvisuals.module.Modules;
@@ -209,12 +206,12 @@ public final class Shark {
             splashed = true;
             sound(SoundEvents.GENERIC_SPLASH, 0.7f);
             if (m.b("dirt").value) {
-                BlockParticleOption dirt = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState());
                 double px = ax - hx * 2.2 * sc, pz = az - hz * 2.2 * sc;
                 for (int i = 0; i < 40; i++) {
                     double a = RNG.nextDouble() * Math.PI * 2, r = RNG.nextDouble() * 0.9;
-                    mc.level.addParticle(dirt, px + Math.cos(a) * r, ay + 0.1, pz + Math.sin(a) * r,
-                            Math.cos(a) * 0.12, 0.25 + RNG.nextDouble() * 0.25, Math.sin(a) * 0.12);
+                    pl.sepaok.luckvisuals.fx.Particles.spawn(pl.sepaok.luckvisuals.fx.Sprites.SHARD, i % 4 == 0 ? 0x4C8A3A : 0x6B4A2E,
+                            px + Math.cos(a) * r, ay + 0.1, pz + Math.sin(a) * r,
+                            Math.cos(a) * 2.2, 3.5 + RNG.nextDouble() * 4, Math.sin(a) * 2.2, 0.22, 1.2, 14.0, 0.5);
                 }
             }
         }

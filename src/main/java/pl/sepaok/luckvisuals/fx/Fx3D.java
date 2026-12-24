@@ -23,6 +23,8 @@ public final class Fx3D {
     private static int[] col = new int[4096];
     private static float[] glow = new float[4096];
     private static int n;
+    private static int[] spr = new int[4096];
+    private static float[] rot = new float[4096];
 
     private static boolean shared;
 
@@ -77,7 +79,7 @@ public final class Fx3D {
         if (n >= maxDots || !project(x, y, z)) return;
         if (n >= keys.length) grow();
         float r = (float) Math.max(0.9, size * focal / P[2] / 2.0);
-        sx[n] = (float) P[0]; sy[n] = (float) P[1]; rad[n] = r; col[n] = 0xFF000000 | (rgb & 0xFFFFFF); glow[n] = (float) glowAmt;
+        sx[n] = (float) P[0]; sy[n] = (float) P[1]; rad[n] = r; col[n] = 0xFF000000 | (rgb & 0xFFFFFF); glow[n] = (float) glowAmt; spr[n] = Sprites.DOT; rot[n] = 0f;
         keys[n] = ((long) (P[2] * 1000) << 32) | n;
         n++;
     }
@@ -87,7 +89,18 @@ public final class Fx3D {
         if (n >= maxDots || !project(x, y, z)) return;
         if (n >= keys.length) grow();
         float r = (float) Math.max(0.9, size * focal / P[2] / 2.0);
-        sx[n] = (float) P[0]; sy[n] = (float) P[1]; rad[n] = r; col[n] = (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF); glow[n] = (float) glowAmt;
+        sx[n] = (float) P[0]; sy[n] = (float) P[1]; rad[n] = r; col[n] = (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF); glow[n] = (float) glowAmt; spr[n] = Sprites.DOT; rot[n] = 0f;
+        keys[n] = ((long) (P[2] * 1000) << 32) | n;
+        n++;
+    }
+
+    /** Teksturowana cząsteczka o średnicy size (w metrach). */
+    public static void sprite(double x, double y, double z, double size, float angle, int sprite, int rgb, int alpha) {
+        if (n >= maxDots || alpha < 4 || !project(x, y, z)) return;
+        if (n >= keys.length) grow();
+        float r = (float) Math.max(1.0, Math.min(48.0, size * focal / P[2] / 2.0)); // limit, gdy tuż przy kamerze
+        sx[n] = (float) P[0]; sy[n] = (float) P[1]; rad[n] = r; col[n] = (Math.min(255, alpha) << 24) | (rgb & 0xFFFFFF); glow[n] = 0f;
+        spr[n] = sprite; rot[n] = angle;
         keys[n] = ((long) (P[2] * 1000) << 32) | n;
         n++;
     }
@@ -139,7 +152,7 @@ public final class Fx3D {
     private static void grow() {
         int s = keys.length * 2;
         keys = Arrays.copyOf(keys, s); sx = Arrays.copyOf(sx, s); sy = Arrays.copyOf(sy, s);
-        rad = Arrays.copyOf(rad, s); col = Arrays.copyOf(col, s); glow = Arrays.copyOf(glow, s);
+        rad = Arrays.copyOf(rad, s); spr = Arrays.copyOf(spr, s); rot = Arrays.copyOf(rot, s); col = Arrays.copyOf(col, s); glow = Arrays.copyOf(glow, s);
     }
 
     /** Sortuje od najdalszych i rysuje; kropki rysowane minimalną liczbą wywołań fill. */
@@ -150,23 +163,18 @@ public final class Fx3D {
             int i = (int) (keys[k] & 0xFFFFFFFFL);
             float r = rad[i];
             float x = sx[i], y = sy[i];
-            if (glowOn && glow[i] > 0.05f && r > 1.4f) {
-                float gr = r * (1.7f + glow[i] * 0.6f);
-                int a = (int) Math.min(60, 16 * glow[i] + 8);
-                int gx = Math.round(x - gr), gy = Math.round(y - gr), gs = Math.max(2, Math.round(gr * 2));
-                g.fill(gx, gy, gx + gs, gy + gs, (a << 24) | (col[i] & 0xFFFFFF));
+            if (spr[i] != Sprites.DOT) {
+                Sprites.draw(g, spr[i], x, y, r * 2f, rot[i], col[i]);
+                continue;
             }
-            if (r < 2.4f) {
+            if (glowOn && glow[i] > 0.05f && r > 1.4f) {
+                int a = (int) Math.min(120, (40 * glow[i] + 24) * ((col[i] >>> 24) / 255f));
+                Sprites.draw(g, Sprites.ORB, x, y, r * (4.2f + glow[i]), 0f, (a << 24) | (col[i] & 0xFFFFFF));
+            }
+            if (r < 1.2f) { // za małe, by tekstura coś wniosła
                 int x1 = Math.round(x - r), y1 = Math.round(y - r), sz = Math.max(1, Math.round(r * 2));
                 g.fill(x1, y1, x1 + sz, y1 + sz, col[i]);
-            } else {
-                // „okrągła” kropka z dwóch prostokątów (krzyż) + jasny środek – 3 wywołania zamiast kilkunastu
-                int ri = Math.round(r), c = col[i];
-                int cxp = Math.round(x), cyp = Math.round(y);
-                int in = Math.max(1, Math.round(r * 0.3f));
-                g.fill(cxp - ri, cyp - ri + in, cxp + ri, cyp + ri - in, c);
-                g.fill(cxp - ri + in, cyp - ri, cxp + ri - in, cyp + ri, c);
-            }
+            } else Sprites.draw(g, Sprites.DOT, x, y, r * 2.2f, 0f, col[i]);
         }
         n = 0;
     }

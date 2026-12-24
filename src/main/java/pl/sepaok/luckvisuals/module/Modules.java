@@ -6,7 +6,7 @@ public final class Modules {
     private Modules() {}
     private static Module m(String id, String name, Category c, String d, boolean def) { return new Module(id, name, c, d, def); }
 
-    private static final String[] PARTICLES = {"Dust", "Happy", "Crit", "Enchant", "Flame", "Spark"};
+    private static final String[] PARTICLES = {"Orb", "Star", "Diamond", "Clover", "Shard", "Flake"};
 
     // ───────── COMBAT ─────────
     public static final Module HIT_MARKER = m("hit_marker", "Hit Marker", Category.COMBAT, "Znacznik przy celowniku po trafieniu.", true)
@@ -37,11 +37,11 @@ public final class Modules {
             .num("layers", "Warstwy", 2, 1, 3, 1).bool("sweep", "Jasny łuk", true).bool("ticks", "Znaczniki run", true)
             .color("color", "Kolor", 0).color("color2", "Kolor 2", 3);
     public static final Module KILL_EFFECT = m("kill_effect", "Kill Effect", Category.COMBAT, "Efekt po zabiciu celu.", true)
-            .mode("style", "Styl", 0, "Burst", "Spiral", "Totem", "Souls", "Shockwave")
+            .mode("style", "Styl", 0, "Burst", "Spiral", "Fountain", "Souls", "Shockwave")
             .num("count", "Ilość", 40, 10, 120, 5).num("speed", "Prędkość", 1.0, 0.3, 3.0, 0.1)
             .color("color", "Kolor", 0).bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);
     public static final Module TOTEM_POP = m("totem_pop", "Totem Pop", Category.COMBAT, "Efekt, gdy zużyjesz własny totem.", true)
-            .mode("style", "Styl", 0, "Burst", "Totem", "Spiral").num("count", "Ilość", 30, 10, 100, 5)
+            .mode("style", "Styl", 0, "Burst", "Fountain", "Spiral").num("count", "Ilość", 30, 10, 100, 5)
             .color("color", "Kolor", 4).bool("sound", "Dźwięk", true).bool("island", "Powiadomienie", true);
 
     public static final Module SHARK = m("shark", "Shark Kill", Category.COMBAT, "Po zabójstwie rekin wyskakuje z ziemi i zjada cel.", true)
@@ -122,7 +122,7 @@ public final class Modules {
             .mode("type", "Typ", 0, PARTICLES).num("count", "Ilość", 10, 2, 40, 1).num("spread", "Rozrzut", 0.3, 0.1, 1.0, 0.1)
             .color("color", "Kolor", 0);
     public static final Module AMBIENT = m("ambient", "Ambient Particles", Category.WORLD, "Unoszące się cząsteczki wokół ciebie.", false)
-            .mode("type", "Typ", 1, "Dust", "Glow", "End rod", "Spark").num("rate", "Ilość / s", 3, 1, 12, 1)
+            .mode("type", "Typ", 1, "Orb", "Flake", "Star", "Clover").num("rate", "Ilość / s", 3, 1, 12, 1)
             .num("range", "Zasięg", 6, 2, 16, 1).color("color", "Kolor", 1);
     public static final Module TRAILS = m("trails", "Trails", Category.WORLD, "Ślad cząsteczek za tobą.", false)
             .mode("type", "Typ", 0, PARTICLES).num("density", "Gęstość", 2, 1, 8, 1).color("color", "Kolor", 0);

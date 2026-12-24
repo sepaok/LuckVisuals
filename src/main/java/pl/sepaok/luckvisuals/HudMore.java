@@ -109,7 +109,7 @@ public final class HudMore {
             int s = Math.max(1, Math.round(size * fs[i] * 1.6f));
             int px = (int) (fx[i] * W), py = (int) (fy[i] * H);
             int a = (int) (110 + 120 * fs[i] / 1.3f);
-            g.fill(px, py, px + s, py + s, Theme.a(rgb, Math.min(255, a)));
+            pl.sepaok.luckvisuals.fx.Sprites.draw(g, pl.sepaok.luckvisuals.fx.Sprites.FLAKE, px, py, s * 2.6f, now / 1400f + fp[i], Theme.a(rgb, Math.min(255, a)));
         }
     }
     private static long lastSnow = System.currentTimeMillis();

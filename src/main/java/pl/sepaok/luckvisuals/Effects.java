@@ -1,13 +1,13 @@
 package pl.sepaok.luckvisuals;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import pl.sepaok.luckvisuals.fx.Fx3D;
+import pl.sepaok.luckvisuals.fx.Particles;
+import pl.sepaok.luckvisuals.fx.Sprites;
 import pl.sepaok.luckvisuals.module.CombatState;
 import pl.sepaok.luckvisuals.module.Module;
 import pl.sepaok.luckvisuals.module.Modules;
@@ -17,7 +17,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
-/** Efekty cząsteczkowe, dźwięki i liczby obrażeń (własna implementacja na zwykłych cząsteczkach). */
+/** Efekty cząsteczkowe, dźwięki i liczby obrażeń (własne cząsteczki i tekstury). */
 public final class Effects {
     private Effects() {}
 
@@ -35,38 +35,27 @@ public final class Effects {
     private static long pendingAt;
     private static boolean pendingCrit;
 
-    // ───────── pierścienie (Jump Circles, Shockwave) ─────────
+    // ───────── pierścienie i błyskawice (rysowane co klatkę) ─────────
     private static final class Ring {
-        final double x, y, z, maxR; final int duration, points, type, rgb; int age;
-        Ring(double x, double y, double z, double maxR, int duration, int points, int type, int rgb) {
-            this.x = x; this.y = y; this.z = z; this.maxR = maxR; this.duration = duration; this.points = points; this.type = type; this.rgb = rgb;
+        final double x, y, z, maxR; final long start, duration; final int points, rgb;
+        Ring(double x, double y, double z, double maxR, int ticks, int points, int rgb) {
+            this.x = x; this.y = y; this.z = z; this.maxR = maxR; this.duration = ticks * 50L; this.points = points; this.rgb = rgb;
+            this.start = System.currentTimeMillis();
         }
     }
     private static final List<Ring> rings = new ArrayList<>();
+    private static final class Bolt { double[] xyz; long start; }
+    private static final List<Bolt> bolts = new ArrayList<>();
     private static boolean wasOnGround = true;
     private static int lastTotems = -1;
     private static int ambientAcc = 0;
 
-    /** typ: 0 Dust, 1 Happy, 2 Crit, 3 Enchant, 4 Flame, 5 Spark, 6 Glow, 7 End rod */
-    public static ParticleOptions particle(int type, int rgb, float scale) {
-        switch (type) {
-            case 1: return ParticleTypes.HAPPY_VILLAGER;
-            case 2: return ParticleTypes.CRIT;
-            case 3: return ParticleTypes.ENCHANT;
-            case 4: return ParticleTypes.FLAME;
-            case 5: return ParticleTypes.ELECTRIC_SPARK;
-            case 6: return ParticleTypes.GLOW;
-            case 7: return ParticleTypes.END_ROD;
-            default: return new DustParticleOptions(rgb & 0xFFFFFF, Math.max(0.4f, Math.min(4f, scale)));
-        }
-    }
+    /** Typy z menu: 0 Orb, 1 Star, 2 Diamond, 3 Clover, 4 Shard, 5 Flake. */
+    private static final int[] TYPES = {Sprites.ORB, Sprites.STAR, Sprites.DIAMOND, Sprites.CLOVER, Sprites.SHARD, Sprites.FLAKE};
 
-    private static void add(Minecraft mc, ParticleOptions o, double x, double y, double z, double vx, double vy, double vz) {
-        if (mc.level == null) return;
-        double k = Modules.PERFORMANCE.n("particles").value;
-        if (k < 0.99 && RNG.nextDouble() > k) return;
-        mc.level.addParticle(o, x, y, z, vx, vy, vz);
-    }
+    private static int sprite(int type) { return TYPES[Math.floorMod(type, TYPES.length)]; }
+
+    private static double rnd() { return RNG.nextDouble() - 0.5; }
 
     // ───────── zdarzenia ─────────
     public static void onHit(Minecraft mc, LivingEntity e, boolean crit) {
@@ -82,22 +71,20 @@ public final class Effects {
 
         Module hp = Modules.HIT_PARTICLES;
         if (hp.on()) {
-            int n = hp.n("count").i(); double sp = hp.n("speed").value, spread = hp.n("spread").value;
-            int rgb = Palette.rgb(hp.m("color"));
-            ParticleOptions po = particle(hp.m("type").index, rgb, hp.n("scale").f());
+            int n = hp.n("count").i(), ci = hp.m("color").index;
+            double sp = hp.n("speed").value * 16, spread = hp.n("spread").value, size = 0.13 * hp.n("scale").value;
             for (int i = 0; i < n; i++) {
-                if (hp.m("color").index == 8) po = particle(hp.m("type").index, Palette.rgb(8, RNG.nextDouble()), hp.n("scale").f());
-                double dx = (RNG.nextDouble() - 0.5) * spread * sp * 2;
-                double dy = (RNG.nextDouble() - 0.2) * spread * sp * 2;
-                double dz = (RNG.nextDouble() - 0.5) * spread * sp * 2;
-                add(mc, po, cx, cy, cz, dx, dy, dz);
+                int rgb = ci == 8 ? Palette.rgb(8, RNG.nextDouble()) : Palette.rgb(hp.m("color"));
+                Particles.spawn(sprite(hp.m("type").index), rgb, cx, cy, cz,
+                        rnd() * spread * sp * 2, (RNG.nextDouble() - 0.25) * spread * sp * 2, rnd() * spread * sp * 2,
+                        size, 0.7, 4.0, 3.0);
             }
         }
         if (Modules.HIT_BUBBLES.on()) {
-            int n = Modules.HIT_BUBBLES.n("count").i(); double sp = Modules.HIT_BUBBLES.n("speed").value;
+            int n = Modules.HIT_BUBBLES.n("count").i(); double sp = Modules.HIT_BUBBLES.n("speed").value * 14;
             for (int i = 0; i < n; i++) {
-                add(mc, ParticleTypes.END_ROD, cx + (RNG.nextDouble() - 0.5) * 0.6, cy + (RNG.nextDouble() - 0.5) * 0.6,
-                        cz + (RNG.nextDouble() - 0.5) * 0.6, 0, sp * (0.5 + RNG.nextDouble()), 0);
+                Particles.spawn(Sprites.RING, Theme.accentRgb(), cx + rnd() * 0.7, cy + rnd() * 0.7, cz + rnd() * 0.7,
+                        rnd() * 0.2, sp * (0.5 + RNG.nextDouble()), rnd() * 0.2, 0.14, 1.1, -0.2, 0.6);
             }
         }
         Module hs = Modules.HIT_SOUND;
@@ -122,29 +109,34 @@ public final class Effects {
 
     private static void burst(Minecraft mc, LivingEntity e, int style, int n, double speed, int colorIdx) {
         double cx = e.getX(), cy = e.getY() + e.getBbHeight() * 0.5, cz = e.getZ();
+        if (style == 4) { // Shockwave
+            for (int l = 0; l < 3; l++)
+                rings.add(new Ring(cx, e.getY() + 0.1 + l * 0.15, cz, (3.0 - l * 0.7) * speed, 14 + l * 3, 56, Palette.rgb(colorIdx, Palette.phase())));
+            return;
+        }
         for (int i = 0; i < n; i++) {
             int rgb = Palette.rgb(colorIdx, colorIdx == 8 ? RNG.nextDouble() : Palette.phase());
-            ParticleOptions dust = particle(0, rgb, 1.0f);
             double a = RNG.nextDouble() * Math.PI * 2;
             switch (style) {
                 case 1: { // Spiral
-                    double h = i / (double) n * e.getBbHeight() * 1.4;
-                    double ang = i * 0.55;
-                    add(mc, dust, cx + Math.cos(ang) * 0.5, e.getY() + h, cz + Math.sin(ang) * 0.5, Math.cos(ang) * 0.03 * speed, 0.05 * speed, Math.sin(ang) * 0.03 * speed);
+                    double h = i / (double) n * e.getBbHeight() * 1.4, ang = i * 0.55;
+                    Particles.spawn(Sprites.ORB, rgb, cx + Math.cos(ang) * 0.5, e.getY() + h, cz + Math.sin(ang) * 0.5,
+                            Math.cos(ang) * 0.5 * speed, 0.9 * speed, Math.sin(ang) * 0.5 * speed, 0.16, 1.2, 0, 0.8);
                     break;
                 }
-                case 2: // Totem
-                    add(mc, ParticleTypes.TOTEM_OF_UNDYING, cx, cy, cz, Math.cos(a) * 0.3 * speed, (RNG.nextDouble() - 0.1) * 0.5 * speed, Math.sin(a) * 0.3 * speed);
+                case 2: // Fountain
+                    Particles.spawn(i % 2 == 0 ? Sprites.CLOVER : Sprites.DIAMOND, rgb, cx, cy, cz,
+                            Math.cos(a) * 2.5 * speed * RNG.nextDouble(), (2 + RNG.nextDouble() * 4) * speed, Math.sin(a) * 2.5 * speed * RNG.nextDouble(),
+                            0.18, 1.6, 9.0, 0.7);
                     break;
                 case 3: // Souls
-                    add(mc, ParticleTypes.SOUL, cx + (RNG.nextDouble() - 0.5) * 0.6, cy, cz + (RNG.nextDouble() - 0.5) * 0.6, 0, 0.06 * speed, 0);
-                    break;
-                case 4: // Shockwave
-                    if (i == 0) rings.add(new Ring(e.getX(), e.getY() + 0.1, e.getZ(), 3.0 * speed, 14, 40, 0, Palette.rgb(colorIdx, Palette.phase())));
+                    Particles.spawn(i % 3 == 0 ? Sprites.ORB : Sprites.PUFF, rgb, cx + rnd() * 0.7, cy + rnd() * 0.8, cz + rnd() * 0.7,
+                            rnd() * 0.2, (0.5 + RNG.nextDouble()) * speed, rnd() * 0.2, 0.3, 1.5, -0.3, 0.5);
                     break;
                 default: { // Burst
-                    double sp = 0.05 + RNG.nextDouble() * 0.2 * speed;
-                    add(mc, dust, cx, cy, cz, Math.cos(a) * sp, 0.1 + RNG.nextDouble() * 0.2, Math.sin(a) * sp);
+                    double sp = (1.0 + RNG.nextDouble() * 4) * speed;
+                    Particles.spawn(i % 3 == 0 ? Sprites.STAR : Sprites.ORB, rgb, cx, cy, cz,
+                            Math.cos(a) * sp, 2.0 + RNG.nextDouble() * 3, Math.sin(a) * sp, 0.17, 1.0, 8.0, 2.0);
                 }
             }
         }
@@ -161,15 +153,19 @@ public final class Effects {
         Module m = Modules.EXPLOSION;
         if (mc.level == null) return;
         double size = m.n("size").value;
-        mc.level.addParticle(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 0, 0, 0);
-        int n = (int) (16 * size);
+        Particles.spawn(Sprites.ORB, 0xFFF4D6, x, y, z, 0, 0, 0, 2.6 * size, 0.25, 0, 0);          // błysk
+        rings.add(new Ring(x, y, z, 2.6 * size, 8, 56, Theme.accentRgb()));                        // fala
+        int n = (int) (22 * size);
         for (int i = 0; i < n; i++) {
-            double a = RNG.nextDouble() * Math.PI * 2, up = (RNG.nextDouble() - 0.2) * 0.6;
-            double sp = (0.15 + RNG.nextDouble() * 0.45) * size;
-            mc.level.addParticle(ParticleTypes.EXPLOSION, x, y, z, Math.cos(a) * sp, up * sp, Math.sin(a) * sp);
+            double a = RNG.nextDouble() * Math.PI * 2, up = (RNG.nextDouble() - 0.2);
+            double sp = (2.0 + RNG.nextDouble() * 6) * size;
+            Particles.spawn(i % 2 == 0 ? Sprites.SHARD : Sprites.STAR, i % 3 == 0 ? 0xFFFFFF : Theme.accentRgb(),
+                    x, y, z, Math.cos(a) * sp, up * sp, Math.sin(a) * sp, 0.2, 0.9, 9.0, 2.0);
             if (m.b("fire").value) {
-                mc.level.addParticle(ParticleTypes.FLAME, x, y, z, Math.cos(a) * sp * 0.9, Math.abs(up) * sp + 0.05, Math.sin(a) * sp * 0.9);
-                mc.level.addParticle(ParticleTypes.LARGE_SMOKE, x, y + 0.3, z, Math.cos(a) * sp * 0.4, 0.08 + RNG.nextDouble() * 0.1, Math.sin(a) * sp * 0.4);
+                Particles.spawn(Sprites.ORB, i % 2 == 0 ? 0xFF8A2A : 0xFFD24A, x, y, z,
+                        Math.cos(a) * sp * 0.5, Math.abs(up) * sp * 0.7 + 0.5, Math.sin(a) * sp * 0.5, 0.3, 0.6, 2.0, 3.0);
+                Particles.spawn(Sprites.PUFF, 0x3A4A40, x + rnd(), y + 0.3, z + rnd(),
+                        Math.cos(a) * sp * 0.15, 0.8 + RNG.nextDouble(), Math.sin(a) * sp * 0.15, 0.6, 1.4, -0.4, 1.5);
             }
         }
         if (m.b("sound").value) Sfx.play(SoundEvents.GENERIC_EXPLODE, m.n("volume").f(), 0.9f);
@@ -177,12 +173,16 @@ public final class Effects {
 
     private static void lightning(Minecraft mc, double x, double y, double z) {
         if (mc.level == null) return;
+        int segs = 14;
+        Bolt b = new Bolt();
+        b.xyz = new double[(segs + 1) * 3];
         double px = x, pz = z;
-        for (double yy = y + 14; yy >= y; yy -= 0.35) {
-            px += (RNG.nextDouble() - 0.5) * 0.35; pz += (RNG.nextDouble() - 0.5) * 0.35;
-            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, px, yy, pz, 0, 0, 0);
-            if (RNG.nextInt(3) == 0) mc.level.addParticle(ParticleTypes.END_ROD, px, yy, pz, 0, 0, 0);
+        for (int i = segs; i >= 0; i--) { // od celu w górę, żeby koniec trafiał dokładnie w cel
+            b.xyz[i * 3] = px; b.xyz[i * 3 + 1] = y + (segs - i); b.xyz[i * 3 + 2] = pz;
+            px += rnd() * 0.8; pz += rnd() * 0.8;
         }
+        b.start = System.currentTimeMillis();
+        bolts.add(b);
         Sfx.play(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.8f, 1.0f);
     }
 
@@ -217,7 +217,7 @@ public final class Effects {
     // ───────── tick ─────────
     public static void tick(Minecraft mc) {
         Player p = mc.player;
-        if (p == null || mc.level == null) { rings.clear(); floats.clear(); booms.clear(); pl.sepaok.luckvisuals.fx.Seal.clear(); pl.sepaok.luckvisuals.fx.Spirit.clear(); pl.sepaok.luckvisuals.fx.Wave.clear(); pl.sepaok.luckvisuals.fx.Companion.reset(); lastTotems = -1; return; }
+        if (p == null || mc.level == null) { rings.clear(); bolts.clear(); Particles.clear(); floats.clear(); booms.clear(); pl.sepaok.luckvisuals.fx.Seal.clear(); pl.sepaok.luckvisuals.fx.Spirit.clear(); pl.sepaok.luckvisuals.fx.Wave.clear(); pl.sepaok.luckvisuals.fx.Companion.reset(); lastTotems = -1; return; }
         long now = System.currentTimeMillis();
         double phase = Palette.phase();
 
@@ -252,59 +252,23 @@ public final class Effects {
             if (Modules.JUMP_SEAL.on()) pl.sepaok.luckvisuals.fx.Seal.spawn(p.getX(), p.getY(), p.getZ());
             Module jp = Modules.JUMP_PARTICLES;
             if (jp.on()) {
-                ParticleOptions po = particle(jp.m("type").index, Palette.rgb(jp.m("color")), 1.0f);
-                double sp = jp.n("spread").value;
+                double sp = jp.n("spread").value * 8;
                 for (int i = 0; i < jp.n("count").i(); i++) {
                     double a = RNG.nextDouble() * Math.PI * 2;
-                    add(mc, po, p.getX(), p.getY() + 0.1, p.getZ(), Math.cos(a) * sp * 0.4, 0.05 + RNG.nextDouble() * 0.1, Math.sin(a) * sp * 0.4);
+                    Particles.spawn(sprite(jp.m("type").index), Palette.rgb(jp.m("color")), p.getX(), p.getY() + 0.15, p.getZ(),
+                            Math.cos(a) * sp, 0.6 + RNG.nextDouble() * 1.4, Math.sin(a) * sp, 0.14, 0.8, 3.0, 3.0);
                 }
             }
         }
         wasOnGround = onGround;
 
-        Iterator<Ring> it = rings.iterator();
-        while (it.hasNext()) {
-            Ring r = it.next();
-            r.age++;
-            double radius = 0.3 + (r.maxR - 0.3) * (r.age / (double) r.duration);
-            ParticleOptions po = particle(r.type, r.rgb, 1.0f);
-            for (int i = 0; i < r.points; i++) {
-                double a = i * Math.PI * 2 / r.points;
-                add(mc, po, r.x + Math.cos(a) * radius, r.y, r.z + Math.sin(a) * radius, 0, 0, 0);
-            }
-            if (r.age >= r.duration) it.remove();
-        }
-
-        // Target ESP
-        LivingEntity t = CombatState.target();
-        Module te = Modules.TARGET_ESP;
-        if (te.on() && t != null && !t.isRemoved()) {
-            double rad = te.n("radius").value, sp = te.n("speed").value;
-            double base = (now % 2000) / 2000.0 * Math.PI * 2 * sp;
-            int pts = te.n("points").i();
-            int mode = te.m("mode").index;
-            for (int i = 0; i < pts; i++) {
-                double a = base + i * Math.PI * 2 / pts;
-                int rgb = Palette.rgb(te.m("color").index, phase + i * 0.05);
-                ParticleOptions po = particle(0, rgb, 0.9f);
-                double x = t.getX() + Math.cos(a) * rad, z = t.getZ() + Math.sin(a) * rad, y;
-                switch (mode) {
-                    case 1: y = t.getY() + ((a / (Math.PI * 2)) % 1.0 + 1.0) % 1.0 * t.getBbHeight(); break;
-                    case 2: y = t.getY() + t.getBbHeight() * 0.5 + Math.sin(a * 2) * t.getBbHeight() * 0.35; break;
-                    case 3: y = t.getY() + t.getBbHeight() + 0.2; break;
-                    default: y = t.getY() + (Math.sin(base) * 0.5 + 0.5) * t.getBbHeight();
-                }
-                add(mc, po, x, y, z, 0, 0, 0);
-            }
-        }
-
         // Trails
         Module tr = Modules.TRAILS;
         if (tr.on() && p.getDeltaMovement().horizontalDistanceSqr() > 0.0025) {
-            ParticleOptions po = particle(tr.m("type").index, Palette.rgb(tr.m("color")), 1.0f);
             for (int i = 0; i < tr.n("density").i(); i++) {
-                add(mc, po, p.getX() + (RNG.nextDouble() - 0.5) * 0.4, p.getY() + 0.1 + RNG.nextDouble() * 0.2,
-                        p.getZ() + (RNG.nextDouble() - 0.5) * 0.4, 0, 0.01, 0);
+                Particles.spawn(sprite(tr.m("type").index), Palette.rgb(tr.m("color")),
+                        p.getX() + rnd() * 0.4, p.getY() + 0.15 + RNG.nextDouble() * 0.25, p.getZ() + rnd() * 0.4,
+                        0, 0.2, 0, 0.12, 0.9, 0, 0);
             }
         }
 
@@ -313,16 +277,71 @@ public final class Effects {
         if (am.on()) {
             ambientAcc += am.n("rate").i();
             int per = ambientAcc / 20; ambientAcc %= 20;
-            int[] map = {0, 6, 7, 5};
-            ParticleOptions po = particle(map[am.m("type").index], Palette.rgb(am.m("color")), 0.9f);
+            int[] map = {Sprites.ORB, Sprites.FLAKE, Sprites.STAR, Sprites.CLOVER};
             double r = am.n("range").value;
             for (int i = 0; i < per; i++) {
-                add(mc, po, p.getX() + (RNG.nextDouble() - 0.5) * 2 * r, p.getY() + RNG.nextDouble() * r * 0.6,
-                        p.getZ() + (RNG.nextDouble() - 0.5) * 2 * r, 0, 0.01, 0);
+                Particles.spawn(map[am.m("type").index], Palette.rgb(am.m("color")),
+                        p.getX() + rnd() * 2 * r, p.getY() + RNG.nextDouble() * r * 0.6, p.getZ() + rnd() * 2 * r,
+                        rnd() * 0.3, 0.15, rnd() * 0.3, 0.16, 3.0, 0, 0);
             }
         }
 
         LivingEntity killed = CombatState.pollKill();
         if (killed != null) onKill(mc, killed);
+    }
+
+    // ───────── rysowanie w świecie (wywoływane z World3D) ─────────
+    public static void renderWorld(Minecraft mc, float partial) {
+        long now = System.currentTimeMillis();
+
+        rings.removeIf(r -> now - r.start >= r.duration);
+        for (Ring r : rings) {
+            double t = (now - r.start) / (double) r.duration;
+            double radius = 0.3 + (r.maxR - 0.3) * (1 - (1 - t) * (1 - t));
+            int alpha = (int) (255 * (1 - t));
+            int n = r.points * 2;
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n;
+                Fx3D.dotA(r.x + Math.cos(a) * radius, r.y, r.z + Math.sin(a) * radius, 0.05, r.rgb, alpha, i % 6 == 0 ? 0.6 : 0);
+            }
+        }
+
+        bolts.removeIf(b -> now - b.start >= 350);
+        for (Bolt b : bolts) {
+            int alpha = (int) (255 * (1 - (now - b.start) / 350.0));
+            double[] p = b.xyz;
+            for (int i = 0; i + 5 < p.length; i += 3) {
+                for (int k = 0; k < 8; k++) {
+                    double t = k / 8.0;
+                    Fx3D.dotA(p[i] + (p[i + 3] - p[i]) * t, p[i + 1] + (p[i + 4] - p[i + 1]) * t, p[i + 2] + (p[i + 5] - p[i + 2]) * t,
+                            0.09, 0xDFFFEA, alpha, k % 3 == 0 ? 1.0 : 0);
+                }
+            }
+        }
+
+        // Target ESP: orbitujące punkty z ogonem
+        LivingEntity t = CombatState.target();
+        Module te = Modules.TARGET_ESP;
+        if (te.on() && t != null && !t.isRemoved()) {
+            double rad = te.n("radius").value, sp = te.n("speed").value;
+            double base = (now % 200000) / 2000.0 * Math.PI * 2 * sp;
+            int pts = te.n("points").i(), mode = te.m("mode").index;
+            double tx = net.minecraft.util.Mth.lerp(partial, t.xo, t.getX()), ty = net.minecraft.util.Mth.lerp(partial, t.yo, t.getY()),
+                    tz = net.minecraft.util.Mth.lerp(partial, t.zo, t.getZ()), h = t.getBbHeight();
+            double phase = Palette.phase();
+            for (int i = 0; i < pts; i++) {
+                int rgb = Palette.rgb(te.m("color").index, phase + i * 0.05);
+                for (int k = 0; k < 10; k++) { // ogon
+                    double a = base + i * Math.PI * 2 / pts - k * 0.11, y;
+                    switch (mode) {
+                        case 1: y = ty + (((a / (Math.PI * 4)) % 1.0 + 1.0) % 1.0) * h; break;
+                        case 2: y = ty + h * 0.5 + Math.sin(a * 2) * h * 0.35; break;
+                        case 3: y = ty + h + 0.2; break;
+                        default: y = ty + (Math.sin((base - k * 0.11) * 0.5) * 0.5 + 0.5) * h;
+                    }
+                    Fx3D.dotA(tx + Math.cos(a) * rad, y, tz + Math.sin(a) * rad, 0.11 * (1 - k / 12.0), rgb, 255 - k * 23, k == 0 ? 1.0 : 0);
+                }
+            }
+        }
     }
 }

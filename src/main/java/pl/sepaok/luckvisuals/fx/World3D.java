@@ -23,6 +23,8 @@ public final class World3D {
             Seal.render(g, mc);
             Spirit.render(g, mc);
             Slash.render(mc);
+            Particles.render(mc);
+            pl.sepaok.luckvisuals.Effects.renderWorld(mc, partial);
             Aurora.render(mc); // na końcu: najniższy priorytet w limicie kropek
         } finally {
             Fx3D.endShared(g);
