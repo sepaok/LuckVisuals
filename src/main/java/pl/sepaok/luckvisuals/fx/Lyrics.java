@@ -26,7 +26,7 @@ public final class Lyrics {
     /** Jedna linijka w świecie; łamanie i szerokości liczone raz, przy utworzeniu. */
     private static final class FL {
         String[] rows; int[] widths; Component[] colored; int maxWidth;
-        double x, y, z, refDist, age, life;
+        double x, y, z, refDist, age, life, yawOff, pitch;
     }
 
     private static final int WRAP = 220;
@@ -41,6 +41,9 @@ public final class Lyrics {
     private static Object level;
     private static long coloredStamp;
     private static int side = 1;
+    // wspólny „wózek” dla napisów: płynnie dogania obrót i pozycję kamery
+    private static double followYaw, anchorX, anchorY, anchorZ;
+    private static boolean turning;
 
     /** Uruchamia/zatrzymuje odczyt systemowy zależnie od ustawień. */
     public static void tick() {
@@ -83,9 +86,12 @@ public final class Lyrics {
         fl.life = Math.max(1.8, Math.min(9.0, next - line.t)) + 1.4;
         double[] fwd = Fx3D.fwd();
         side = -side; // na przemian po lewej i prawej, żeby linie się nie nakładały
-        double yaw = Math.atan2(-fwd[0], fwd[2]) + side * (0.15 + 0.85 * R.nextDouble()) * Math.toRadians(m.n("spread").value) * 0.6;
+        fl.yawOff = side * (0.15 + 0.85 * R.nextDouble()) * Math.toRadians(m.n("spread").value) * 0.45;
+        boolean follow = m.b("follow").value;
+        double yaw = (follow ? followYaw : Math.atan2(-fwd[0], fwd[2])) + fl.yawOff;
         double pitch = Math.toRadians(m.n("height").value + (Math.floorMod(index, 3) - 1) * 6);
         double d = m.n("distance").value;
+        fl.pitch = pitch;
         fl.x = Fx3D.camX() - Math.sin(yaw) * Math.cos(pitch) * d;
         fl.y = Fx3D.camY() + Math.sin(pitch) * d;
         fl.z = Fx3D.camZ() + Math.cos(yaw) * Math.cos(pitch) * d;
@@ -145,6 +151,8 @@ public final class Lyrics {
         if (!Music.key.equals(spawnedKey)) { spawnedKey = Music.key; spawnedIndex = -1; fadeOutAll(); }
         if (Music.seekCount != seenSeek) { seenSeek = Music.seekCount; spawnedIndex = -1; fadeOutAll(); }
         boolean paused = Music.info == null || !Music.info.playing;
+        boolean follow = m.b("follow").value;
+        if (follow) follow(m, dt);
         if (!paused && Music.lines != null && Music.index >= 0 && Music.index < Music.lines.length && Music.index > spawnedIndex) {
             spawnedIndex = Music.index;
             spawn(m, f, spawnedIndex);
@@ -162,6 +170,12 @@ public final class Lyrics {
         for (int i = floaters.size() - 1; i >= 0; i--) {
             FL fl = floaters.get(i);
             if (!paused) fl.age += dt; // w pauzie napisy stoją
+            if (follow) {
+                double yaw = followYaw + fl.yawOff;
+                fl.x = anchorX - Math.sin(yaw) * Math.cos(fl.pitch) * fl.refDist;
+                fl.y = anchorY + Math.sin(fl.pitch) * fl.refDist;
+                fl.z = anchorZ + Math.cos(yaw) * Math.cos(fl.pitch) * fl.refDist;
+            }
             double dx = fl.x - Fx3D.camX(), dy = fl.y - Fx3D.camY(), dz = fl.z - Fx3D.camZ();
             if (fl.age >= fl.life || dx * dx + dy * dy + dz * dz > sq(fl.refDist * 3 + 8)) floaters.remove(i); // też po teleportacji
         }
@@ -196,6 +210,34 @@ public final class Lyrics {
             }
             g.pose().popMatrix();
         }
+    }
+
+    /** Martwa strefa, potem łagodne dogonienie z ograniczoną prędkością: napisy płyną, nie przeskakują. */
+    private static void follow(Module m, double dt) {
+        double[] fwd = Fx3D.fwd();
+        double camYaw = Math.atan2(-fwd[0], fwd[2]);
+        double cx = Fx3D.camX(), cy = Fx3D.camY(), cz = Fx3D.camZ();
+        boolean far = sq(cx - anchorX) + sq(cy - anchorY) + sq(cz - anchorZ) > 40 * 40;
+        if (floaters.isEmpty() || far) {
+            followYaw = camYaw; anchorX = cx; anchorY = cy; anchorZ = cz; turning = false;
+            if (far) for (FL fl : floaters) fl.age = 0; // po teleportacji pojawiają się od nowa, miękko
+            return;
+        }
+        double diff = Math.atan2(Math.sin(camYaw - followYaw), Math.cos(camYaw - followYaw));
+        if (Math.abs(diff) > Math.toRadians(22)) turning = true;
+        else if (Math.abs(diff) < Math.toRadians(3)) turning = false;
+        if (turning) {
+            double max = Math.toRadians(220) * dt;
+            followYaw += Math.max(-max, Math.min(max, diff * (1 - Math.exp(-dt * 3.0))));
+        }
+        // pozycja: swobodne podejście do napisów w granicach „smyczy”, potem płyną za graczem
+        double dx = cx - anchorX, dz = cz - anchorZ, dist = Math.sqrt(dx * dx + dz * dz);
+        double leash = m.n("distance").value * 0.3;
+        if (dist > leash) {
+            double pull = (dist - leash) / dist * (1 - Math.exp(-dt * 4.0));
+            anchorX += dx * pull; anchorZ += dz * pull;
+        }
+        anchorY += (cy - anchorY) * (1 - Math.exp(-dt * 2.0));
     }
 
     private static double sq(double v) { return v * v; }

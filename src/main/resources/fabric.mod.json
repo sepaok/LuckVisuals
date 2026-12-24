@@ -9,6 +9,7 @@
   "icon": "assets/luckvisuals/icon.png",
   "environment": "client",
   "entrypoints": { "client": ["pl.sepaok.luckvisuals.LuckVisualsClient"] },
+  "mixins": ["luckvisuals.mixins.json"],
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "1.21.11",

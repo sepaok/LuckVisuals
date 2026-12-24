@@ -12,6 +12,7 @@ public final class World3D {
         if (mc.player == null || mc.level == null) return;
         Fx3D.beginShared(g, mc);
         try {
+            Sky.glitter(mc);
             Cosmetics.renderShared(g, mc, partial);
             Cape3D.render(mc, partial);
             if (Modules.PLAYER_AURA.on() && !mc.options.getCameraType().isFirstPerson())

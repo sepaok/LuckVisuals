@@ -30,7 +30,7 @@ public final class Modules {
             .num("radius", "Promień", 0.7, 0.3, 2.0, 0.1).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
             .num("points", "Punkty", 3, 1, 10, 1).color("color", "Kolor", 0);
     public static final Module TARGET_AURA = m("target_aura", "Target Aura", Category.COMBAT, "Świecąca aura 3D na celu, gdy na niego celujesz lub go bijesz.", true)
-            .mode("look", "Styl", 0, "Swirl", "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
+            .mode("look", "Styl", 0, "Swirl", "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit", "Atom", "Helix", "Shield", "Pulse", "Stars", "Hearts")
             .bool("aim", "Gdy celujesz", true).bool("hit", "Po trafieniu", true)
             .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
             .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.4, 0.0, 3.0, 0.2)
@@ -171,7 +171,7 @@ public final class Modules {
             .num("scale", "Rozmiar", 1.0, 0.5, 2.5, 0.1).num("height", "Wysokość", 0.2, -0.5, 1.0, 0.05).num("side", "Odsunięcie", 0.8, 0.2, 2.0, 0.1)
             .num("follow", "Szybkość podążania", 1.5, 0.4, 4.0, 0.1).bool("sparkles", "Iskry", true).color("color", "Kolor", 0);
     public static final Module PLAYER_AURA = m("player_aura", "Player Aura", Category.COSMETICS, "Aura 3D wokół ciebie (widoczna w 3. osobie).", false)
-            .mode("look", "Styl", 0, "Swirl", "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit")
+            .mode("look", "Styl", 0, "Swirl", "Rune Ring", "Halo Ring", "Pillar", "Crown", "Orbit", "Atom", "Helix", "Shield", "Pulse", "Stars", "Hearts")
             .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("speed", "Prędkość", 1.0, 0.2, 4.0, 0.1)
             .num("thickness", "Grubość", 1.0, 0.5, 3.0, 0.25).num("glow", "Poświata", 1.4, 0.0, 3.0, 0.2)
             .num("layers", "Warstwy", 2, 1, 3, 1).bool("sweep", "Jasny łuk", true).bool("ticks", "Znaczniki run", true)
@@ -223,8 +223,15 @@ public final class Modules {
             .mode("fill", "Kolor tekstu", 1, "Jeden kolor", "Gradient", "Gradient animowany")
             .color("color", "Kolor (początek)", 3).color("color2", "Kolor (koniec)", 0)
             .bool("glow", "Poświata", true).color("color3", "Kolor poświaty", 0)
+            .bool("follow", "Podąża za tobą", true)
             .bool("card", "Karta utworu", true).bool("debug", "Status (diagnostyka)", false)
             .bool("online", "Pobieraj teksty z LRCLIB", true);
+    public static final Module CUSTOM_SKY = m("custom_sky", "Custom Sky", Category.AMBIENCE, "Własne niebo: wschód słońca, kosmos lub glamour (tylko u ciebie).", false)
+            .mode("preset", "Niebo", 0, "Sunrise", "Space", "Glamour", "Day")
+            .bool("own_colors", "Własne kolory", false).color("color", "Kolor nieba", 9).color("color2", "Kolor horyzontu", 7)
+            .num("brightness", "Jasność nieba", 0.45, 0.05, 1.0, 0.05).num("stars", "Gwiazdy gry", 1.0, 0.0, 1.0, 0.05)
+            .num("fog", "Kolor mgły", 0.6, 0.0, 1.0, 0.05).bool("glitter", "Brokat", true)
+            .color("color3", "Kolor brokatu", 0).num("count", "Ilość brokatu", 55, 10, 90, 5);
     public static final Module FULLBRIGHT = m("fullbright", "Fullbright", Category.AMBIENCE, "Maksymalna jasność (gamma + klientowy night vision).", false)
             .bool("night_vision", "Klientowy night vision", true);
     public static final Module WEATHER = m("weather", "Time & Weather", Category.AMBIENCE, "Czysta pogoda po stronie klienta.", false)
@@ -258,7 +265,7 @@ public final class Modules {
             HAT, WINGS, ORBITALS, COMPANION, PLAYER_AURA, CAPE_3D,
             ZOOM, AUTO_SPRINT, CAMERA_TWEAKS, SLASH,
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
-            AURORA, LYRICS, FULLBRIGHT, WEATHER,
+            AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, PERFORMANCE, DEATH);
 
     static {
