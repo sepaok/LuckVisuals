@@ -52,6 +52,7 @@ public final class MediaWatcher {
             "Add-Type -AssemblyName System.Runtime.WindowsRuntime",
             "$null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]",
             "$null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType = WindowsRuntime]",
+            "$artKey = ''; $artData = ''; $artTries = 0",
             "$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]",
             "function Await($op, $type) {",
             "  $m = $asTaskGeneric.MakeGenericMethod($type)",
@@ -79,6 +80,25 @@ public final class MediaWatcher {
             "        pos = [double]$tl.Position.TotalSeconds; end = [double]$tl.EndTime.TotalSeconds; status = [int]$pb.PlaybackStatus;",
             "        updated = [int64]$tl.LastUpdatedTime.ToUnixTimeMilliseconds() }",
             "      $line = ($o | ConvertTo-Json -Compress)",
+            "      $k = [string]$props.Artist + '|' + [string]$props.Title",
+            "      if ($k -ne $artKey) { $artKey = $k; $artTries = 0 }",
+            "      if ($artTries -lt 8 -and $null -ne $props.Thumbnail) {",
+            "        $artTries++",
+            "        try {",
+            "          $null = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]",
+            "          $ras = Await ($props.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])",
+            "          $read = [System.IO.WindowsRuntimeStreamExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsStreamForRead' -and $_.GetParameters().Count -eq 1 } | Select-Object -First 1",
+            "          $net = $read.Invoke($null, @($ras))",
+            "          $ms = New-Object System.IO.MemoryStream",
+            "          $net.CopyTo($ms)",
+            "          $b64 = [Convert]::ToBase64String($ms.ToArray())",
+            "          $net.Dispose(); $ms.Dispose()",
+            "          if ($b64.Length -gt 0 -and $b64.Length -lt 4000000 -and ($artTries -eq 1 -or $b64 -ne $artData)) {",
+            "            $artData = $b64",
+            "            [Console]::Out.WriteLine((@{ state = 'art'; key = $k; data = $b64 } | ConvertTo-Json -Compress))",
+            "          }",
+            "        } catch { }",
+            "      }",
             "    }",
             "  } catch { $line = (@{ state = 'error'; message = [string]$_.Exception.Message } | ConvertTo-Json -Compress) }",
             "  [Console]::Out.WriteLine($line)",
@@ -86,22 +106,34 @@ public final class MediaWatcher {
             "  Start-Sleep -Milliseconds 400",
             "}");
 
+    private static volatile boolean running;
+    private static int generation;
+
+    /** Nie blokuje: plik skryptu i proces powstają w osobnym wątku. */
     public static synchronized void start() {
-        if (proc != null && proc.isAlive()) return;
+        if (running) return;
         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) { status = "tylko Windows"; return; }
+        running = true;
+        int gen = ++generation;
+        status = "uruchamianie PowerShell…";
+        reader = new Thread(() -> launch(gen), "luckvisuals-media");
+        reader.setDaemon(true);
+        reader.start();
+    }
+
+    private static void launch(int gen) {
         try {
             Path dir = FabricLoader.getInstance().getConfigDir().resolve("luckvisuals");
             Files.createDirectories(dir);
             Path script = dir.resolve("media-watcher.ps1");
             Files.writeString(script, SCRIPT, StandardCharsets.UTF_8);
-            ProcessBuilder pb = new ProcessBuilder("powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive",
-                    "-ExecutionPolicy", "Bypass", "-File", script.toAbsolutePath().toString());
-            proc = pb.start();
-            status = "uruchamianie PowerShell…";
-            final Process p = proc;
-            reader = new Thread(() -> readLoop(p), "luckvisuals-media");
-            reader.setDaemon(true);
-            reader.start();
+            Process p;
+            synchronized (MediaWatcher.class) {
+                if (gen != generation) return; // w międzyczasie wyłączono
+                p = new ProcessBuilder("powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive",
+                        "-ExecutionPolicy", "Bypass", "-File", script.toAbsolutePath().toString()).start();
+                proc = p;
+            }
             Thread err = new Thread(() -> {
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getErrorStream(), StandardCharsets.UTF_8))) {
                     String l;
@@ -110,6 +142,7 @@ public final class MediaWatcher {
             }, "luckvisuals-media-err");
             err.setDaemon(true);
             err.start();
+            readLoop(p);
         } catch (Exception e) {
             status = "błąd startu: " + e.getMessage();
             LOG.error("[lyrics] nie udało się uruchomić PowerShell", e);
@@ -117,6 +150,8 @@ public final class MediaWatcher {
     }
 
     public static synchronized void stop() {
+        generation++;
+        running = false;
         if (proc != null) { proc.destroyForcibly(); proc = null; }
         info = null;
         status = "wyłączone";
@@ -124,19 +159,24 @@ public final class MediaWatcher {
 
     private static void readLoop(Process p) {
         Info prev = null;
+        int misses = 0;
         try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = r.readLine()) != null) {
                 if (!line.isEmpty() && line.charAt(0) == '\uFEFF') line = line.substring(1);
                 if (line.isBlank()) continue;
                 JsonObject o;
-                try { o = JsonParser.parseString(line).getAsJsonObject(); } catch (Exception e) { LOG.warn("[lyrics] nieczytelna linia: {}", line); continue; }
+                try { o = JsonParser.parseString(line).getAsJsonObject(); } catch (Exception e) { LOG.warn("[lyrics] nieczytelna linia ({} znaków)", line.length()); continue; }
                 String st = o.has("state") ? o.get("state").getAsString() : "";
                 switch (st) {
                     case "ready": status = "połączono z systemem (brak utworu)"; break;
-                    case "none": info = null; prev = null; status = "nic nie gra (uruchom Spotify)"; break;
+                    case "none": // chwilowy brak (np. między utworami) nie czyści ekranu
+                        if (++misses >= 5) { info = null; prev = null; status = "nic nie gra (uruchom Spotify)"; }
+                        break;
+                    case "art": Cover.decode(o.get("key").getAsString(), o.get("data").getAsString()); break;
                     case "error": status = "błąd odczytu: " + (o.has("message") ? o.get("message").getAsString() : "?"); LOG.warn("[lyrics] {}", status); break;
                     case "ok": {
+                        misses = 0;
                         String title = o.get("title").getAsString(), artist = o.get("artist").getAsString(), app = o.get("app").getAsString();
                         double pos = o.get("pos").getAsDouble(), end = o.get("end").getAsDouble();
                         boolean playing = o.get("status").getAsInt() == 4;

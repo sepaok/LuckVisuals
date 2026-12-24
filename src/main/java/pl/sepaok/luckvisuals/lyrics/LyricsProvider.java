@@ -44,13 +44,18 @@ public final class LyricsProvider {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final Pattern STAMP = Pattern.compile("\\[(\\d+):(\\d+(?:[.:]\\d+)?)]");
 
+    private static final Map<String, Long> retryAt = new ConcurrentHashMap<>();
+
     public static String state(String key) { return states.getOrDefault(key, ""); }
 
     /** Zwraca teksty, jeśli są w cache; w przeciwnym razie zleca pobranie w tle i zwraca null. */
     public static Line[] get(String artist, String title, double duration, boolean online) {
         String key = artist + "|" + title;
+        Long retry = retryAt.get(key);
+        if (retry != null && System.currentTimeMillis() > retry) { retryAt.remove(key); forget(key); }
         Line[] c = cache.get(key);
         if (c != null) return c;
+        if (cache.size() > 200) { cache.clear(); states.clear(); retryAt.clear(); }
         if (states.putIfAbsent(key, "szukam tekstu…") != null) return null;
         EXEC.submit(() -> {
             try {
@@ -62,6 +67,7 @@ public final class LyricsProvider {
                 LOG.warn("[lyrics] błąd pobierania ({}): {}", key, e.toString());
                 states.put(key, "błąd sieci: " + e.getClass().getSimpleName());
                 cache.put(key, new Line[0]);
+                retryAt.put(key, System.currentTimeMillis() + 60_000);
             }
         });
         return null;

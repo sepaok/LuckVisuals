@@ -13,6 +13,8 @@ public final class Anim {
         last = now;
     }
 
+    public static float frames() { return frames; }
+
     /** Współczynnik dociągania: k to krok na klatkę przy 60 FPS. */
     public static float k(float k) {
         return 1f - (float) Math.pow(1f - k, frames);

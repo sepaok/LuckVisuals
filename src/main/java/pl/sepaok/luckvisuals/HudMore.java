@@ -36,13 +36,13 @@ public final class HudMore {
         Draw.bar(g, x + 10, y + 5, w - 20, 6, frac, hc);
         if (abs > 0) Draw.bar(g, x + 10, y + 5, w - 20, 2, Math.min(1f, abs / max), 0xFFFFD54A);
         String s = String.format("%.0f", hp) + (abs > 0 ? " +" + (int) abs : "");
-        g.drawString(f, s, x + w / 2 - f.width(s) / 2, y + 4, Theme.TEXT, true);
+        Draw.str(g, f, s, x + w / 2 - f.width(s) / 2, y + 4, Theme.TEXT, true);
         int yy = y + 14;
         if (m.b("hunger").value) {
             Draw.bar(g, x + 10, yy, w - 20, 4, foodAnim / 20f, 0xFFE0A63A);
             yy += 8;
             int armor = p.getArmorValue();
-            if (armor > 0 && m.b("armor").value) g.drawString(f, "⛨" + armor, x + w - 10 - f.width("⛨" + armor), yy - 12, Theme.TEXT_DIM, false);
+            if (armor > 0 && m.b("armor").value) Draw.str(g, f, "⛨" + armor, x + w - 10 - f.width("⛨" + armor), yy - 12, Theme.TEXT_DIM, false);
         }
         if (m.b("xp").value) {
             Draw.bar(g, x + 10, yy + 1, w - 20, 3, p.experienceProgress, 0xFF7CFFB0);
@@ -69,6 +69,7 @@ public final class HudMore {
         int bx = W - 110, bw = 104;
         HudLayout.bounds("notify", bx, y - 28, bw, 26);
         Iterator<Toast> it = toasts.iterator();
+        float base = Theme.alpha;
         while (it.hasNext()) {
             Toast t = it.next();
             long age = now - t.start;
@@ -76,13 +77,15 @@ public final class HudMore {
             float in = Math.min(1f, age / 220f), out = age > life ? 1f - (age - life) / 300f : 1f;
             int w = f.width(t.text) + 24, h = 18;
             int x = (int) (W - w - 6 + (1f - in) * (w + 10));
+            Theme.alpha = base * Math.max(0f, Math.min(in, out));
             g.pose().pushMatrix();
             Draw.panel(g, x, y - h, w, h);
-            g.fill(x + 3, y - h + 4, x + 5, y - 4, 0xFF000000 | t.color);
-            g.drawString(f, t.text, x + 11, y - h + 5, Theme.a(0xE6F8EC, (int) (255 * out)), true);
+            Draw.fill(g, x + 3, y - h + 4, x + 5, y - 4, 0xFF000000 | t.color);
+            Draw.str(g, f, t.text, x + 11, y - h + 5, Theme.TEXT, true);
             g.pose().popMatrix();
-            y -= h + 4;
+            y -= Math.round((h + 4) * Math.min(in, out));
         }
+        Theme.alpha = base;
     }
 
     // ───────── Snow ─────────
@@ -130,8 +133,8 @@ public final class HudMore {
         for (int i = 0; i < steps; i++) {
             float f = 1f - i / (float) steps;
             int ca = (int) (a * f * f);
-            g.fill(i * sw, size, i * sw + sw, H - size, (ca << 24) | rgb);
-            g.fill(W - i * sw - sw, size, W - i * sw, H - size, (ca << 24) | rgb);
+            Draw.fill(g, i * sw, size, i * sw + sw, H - size, (ca << 24) | rgb);
+            Draw.fill(g, W - i * sw - sw, size, W - i * sw, H - size, (ca << 24) | rgb);
         }
     }
 
@@ -170,8 +173,8 @@ public final class HudMore {
         Draw.bar(g, -w / 2 + 4, -h + 8, w - 8, 3, frac, hc);
         Font f = mc.font;
         String s = m.b("name").value ? t.getName().getString() : "";
-        if (!s.isEmpty()) g.drawString(f, s, -f.width(s) / 2, -h + 1, Theme.TEXT, false);
-        if (m.b("value").value) { String hp = String.format("%.0f", t.getHealth()); g.drawString(f, hp, w / 2 - 4 - f.width(hp), -h + 1, hc, false); }
+        if (!s.isEmpty()) Draw.str(g, f, s, -f.width(s) / 2, -h + 1, Theme.TEXT, false);
+        if (m.b("value").value) { String hp = String.format("%.0f", t.getHealth()); Draw.str(g, f, hp, w / 2 - 4 - f.width(hp), -h + 1, hc, false); }
         g.pose().popMatrix();
     }
 }

@@ -16,6 +16,7 @@ public final class HudLayout {
         public int dx, dy;            // przesunięcie względem domyślnej pozycji
         public int x, y, w, h;        // ostatnio narysowane granice (bez przesunięcia)
         public boolean seen;
+        private float presence, sw, sh;
         El(String id, String label, int w, int h) { this.id = id; this.label = label; this.w = w; this.h = h; }
     }
 
@@ -41,14 +42,43 @@ public final class HudLayout {
 
     public static El get(String id) { return ELEMENTS.get(id); }
 
-    /** Zaczyna rysowanie elementu z przesunięciem. Wywołaj end() po narysowaniu. */
-    public static void begin(GuiGraphics g, String id) {
+    /**
+     * Zaczyna rysowanie elementu: paleta, płynne pojawianie/znikanie i przesunięcie z edytora.
+     * Zwraca false, gdy element jest niewidoczny; wtedy nie wywołuj end().
+     */
+    public static boolean begin(GuiGraphics g, String id, boolean present) {
         El e = ELEMENTS.get(id);
+        float step = Anim.frames() / 12f; // ok. 200 ms niezależnie od FPS
+        if (!Style.fade()) e.presence = present ? 1f : 0f;
+        else e.presence = Math.max(0f, Math.min(1f, e.presence + (present ? step : -step)));
+        if (e.presence <= 0f) { e.sw = 0; e.sh = 0; return false; }
+        float eased = e.presence * e.presence * (3f - 2f * e.presence);
+        Theme.alpha = eased;
+        Skin.use(Skin.moduleFor(id), "palette");
         g.pose().pushMatrix();
-        g.pose().translate(e.dx, e.dy);
+        g.pose().translate(e.dx, e.dy + (1f - eased) * 5f);
+        return true;
     }
 
-    public static void end(GuiGraphics g) { g.pose().popMatrix(); }
+    public static void end(GuiGraphics g) {
+        g.pose().popMatrix();
+        Theme.alpha = 1f;
+        Skin.reset();
+    }
+
+    /** Płynna zmiana szerokości (zaokrąglonej do 4 px, żeby cyfry nie trzęsły panelem). */
+    public static int width(String id, int target) {
+        El e = ELEMENTS.get(id);
+        int t = (target + 3) / 4 * 4;
+        e.sw = e.sw <= 0 ? t : e.sw + (t - e.sw) * Anim.k(0.25f);
+        return Math.max(target, Math.round(e.sw));
+    }
+
+    public static int height(String id, int target) {
+        El e = ELEMENTS.get(id);
+        e.sh = e.sh <= 0 ? target : e.sh + (target - e.sh) * Anim.k(0.25f);
+        return Math.round(e.sh);
+    }
 
     public static void bounds(String id, int x, int y, int w, int h) {
         El e = ELEMENTS.get(id);

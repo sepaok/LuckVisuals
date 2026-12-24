@@ -45,6 +45,10 @@ public final class Fx3D {
         W = g.guiWidth(); H = g.guiHeight();
         double fov = Math.toRadians(mc.options.fov().get());
         focal = (H / 2.0) / Math.tan(fov / 2.0);
+        // faktyczny FOV klatki (sprint, zoom, efekty) odczytany z gry jednym punktem próbnym
+        Vec3 ndc = mc.gameRenderer.projectPointToScreen(new Vec3(cx + fx * 10 + ux, cy + fy * 10 + uy, cz + fz * 10 + uz));
+        double cot = ndc.y * 10.0;
+        if (cot > 0.15 && cot < 40.0) focal = H / 2.0 * cot;
         n = 0;
         maxDots = Modules.PERFORMANCE.n("max_dots").i();
         glowOn = Modules.PERFORMANCE.b("glow").value && Modules.PERFORMANCE.m("quality").index > 0;
@@ -73,6 +77,13 @@ public final class Fx3D {
         double xc = dx * rx + dy * ry + dz * rz, yc = dx * ux + dy * uy + dz * uz;
         P[0] = W / 2.0 + xc / zc * focal; P[1] = H / 2.0 - yc / zc * focal; P[2] = zc;
         return P[0] > -40 && P[0] < W + 40 && P[1] > -40 && P[1] < H + 40;
+    }
+
+    /** Jak project(), ale bez odrzucania punktów poza ekranem (dla szerokich napisów). */
+    public static boolean projectFree(double x, double y, double z) {
+        project(x, y, z);
+        double dx = x - cx, dy = y - cy, dz = z - cz;
+        return dx * fx + dy * fy + dz * fz >= 0.12;
     }
 
     /** Dodaje okrągłą kropkę o rozmiarze (w metrach) w punkcie świata. */

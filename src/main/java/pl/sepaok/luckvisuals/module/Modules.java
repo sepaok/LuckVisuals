@@ -60,7 +60,7 @@ public final class Modules {
     public static final Module HUD_STYLE = m("hud_style", "HUD Style", Category.HUD, "Wspólny wygląd paneli HUD.", true).always()
             .num("scale", "Skala", 1.0, 0.7, 1.6, 0.05).num("opacity", "Przezroczystość", 0.85, 0.3, 1.0, 0.05)
             .num("radius", "Zaokrąglenie", 4, 0, 8, 1).bool("border", "Obramowanie", true)
-            .bool("shadow", "Cień", true).bool("bar", "Pasek akcentu", true).bool("sheen", "Połysk", true).bool("glow", "Poświata i gradienty", true)
+            .bool("shadow", "Cień", true).bool("bar", "Pasek akcentu", true).bool("sheen", "Połysk", true).bool("glow", "Poświata i gradienty", true).bool("fade", "Płynne pojawianie", true)
             .mode("panel", "Panel", 0, "Glass", "Solid", "Outline", "Neon").bool("rainbow_border", "Animowana ramka", false);
     public static final Module WATERMARK = m("watermark", "Watermark", Category.HUD, "Nazwa moda i informacje o grze.", true)
             .mode("style", "Styl", 0, "Full", "Compact", "Minimal").mode("position", "Pozycja", 0, "Lewy górny", "Prawy górny")
@@ -79,7 +79,9 @@ public final class Modules {
             .mode("style", "Styl", 0, "Box", "Text").num("timeout", "Czas [s]", 3, 1, 8, 1).bool("bar", "Pasek czasu", true);
     public static final Module ISLAND = m("island", "Dynamic Island", Category.HUD, "Pigułka u góry z powiadomieniami.", true)
             .bool("hits", "Trafienia", true).bool("kills", "Zabójstwa", true).bool("target", "Pokaż cel", true)
-            .num("scale", "Skala", 1.0, 0.7, 1.6, 0.05).num("y", "Wysokość Y", 4, 0, 40, 1).bool("potions", "Nowe efekty", true).bool("pop", "Animacja pop", true);
+            .num("scale", "Skala", 1.0, 0.7, 1.6, 0.05).num("y", "Wysokość Y", 4, 0, 40, 1).bool("potions", "Nowe efekty", true).bool("pop", "Animacja pop", true)
+            .bool("music", "Muzyka", true).bool("cover", "Okładka", true).bool("music_lyrics", "Tekst piosenki", true)
+            .mode("music_palette", "Paleta muzyki", 0, pl.sepaok.luckvisuals.Skin.NAMES);
     public static final Module KEYSTROKES = m("keystrokes", "Keystrokes", Category.HUD, "Podświetlane klawisze WASD, myszy i spacji.", false)
             .mode("position", "Pozycja", 0, "Lewa", "Prawa").num("size", "Rozmiar klawisza", 20, 14, 30, 1)
             .bool("mouse", "Myszka", true).bool("space", "Spacja", true);
@@ -221,7 +223,7 @@ public final class Modules {
             .mode("fill", "Kolor tekstu", 1, "Jeden kolor", "Gradient", "Gradient animowany")
             .color("color", "Kolor (początek)", 3).color("color2", "Kolor (koniec)", 0)
             .bool("glow", "Poświata", true).color("color3", "Kolor poświaty", 0)
-            .bool("card", "Karta utworu", true).bool("debug", "Status (diagnostyka)", true)
+            .bool("card", "Karta utworu", true).bool("debug", "Status (diagnostyka)", false)
             .bool("online", "Pobieraj teksty z LRCLIB", true);
     public static final Module FULLBRIGHT = m("fullbright", "Fullbright", Category.AMBIENCE, "Maksymalna jasność (gamma + klientowy night vision).", false)
             .bool("night_vision", "Klientowy night vision", true);
@@ -258,4 +260,10 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, PERFORMANCE, DEATH);
+
+    static {
+        for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,
+                COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, LYRICS})
+            m.mode("palette", "Paleta", 0, pl.sepaok.luckvisuals.Skin.NAMES);
+    }
 }

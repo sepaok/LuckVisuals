@@ -20,6 +20,11 @@ public final class HudExtras {
     private HudExtras() {}
 
     private static final float[] keyAnim = new float[7];
+    private static final String[] KEY_NAMES = {"W", "A", "S", "D", "LMB", "RMB", "━━"};
+    private static KeyMapping[] keys;
+    private static final List<Module> enabled = new ArrayList<>();
+    private static long listStamp, infoStamp;
+    private static final List<String> infoRows = new ArrayList<>();
 
     // ───────── Keystrokes ─────────
     public static void keystrokes(GuiGraphics g, Minecraft mc, int W, int H) {
@@ -31,9 +36,9 @@ public final class HudExtras {
         int x0 = m.m("position").index == 1 ? W - w - 6 : 6;
         int y0 = H - h - 50;
         HudLayout.bounds("keystrokes", x0, y0, w, h);
-        KeyMapping[] keys = {mc.options.keyUp, mc.options.keyLeft, mc.options.keyDown, mc.options.keyRight,
+        if (keys == null) keys = new KeyMapping[]{mc.options.keyUp, mc.options.keyLeft, mc.options.keyDown, mc.options.keyRight,
                 mc.options.keyAttack, mc.options.keyUse, mc.options.keyJump};
-        String[] names = {"W", "A", "S", "D", "LMB", "RMB", "━━"};
+        String[] names = KEY_NAMES;
         for (int i = 0; i < keys.length; i++) {
             float tgt = keys[i].isDown() ? 1f : 0f;
             keyAnim[i] += (tgt - keyAnim[i]) * Anim.k(0.35f);
@@ -58,7 +63,7 @@ public final class HudExtras {
         Draw.rrect(g, x, y, w, h, r, fill);
         Draw.outline(g, x, y, w, h, r, Theme.a(Theme.accentRgb(), (int) (0x55 + 0xAA * a)));
         if (h >= 12) Draw.centered(g, f, s, x + w / 2, y + (h - 8) / 2, Theme.mix(Theme.TEXT_DIM, 0xFF04100A, a), false);
-        else g.fill(x + w / 2 - 8, y + h / 2 - 1, x + w / 2 + 8, y + h / 2 + 1, Theme.mix(Theme.TEXT_DIM, 0xFF04100A, a));
+        else Draw.fill(g, x + w / 2 - 8, y + h / 2 - 1, x + w / 2 + 8, y + h / 2 + 1, Theme.mix(Theme.TEXT_DIM, 0xFF04100A, a));
     }
 
     // ───────── Armor HUD ─────────
@@ -93,7 +98,7 @@ public final class HudExtras {
                 else if (mode >= 2) {
                     String s = mode == 2 ? Math.round(frac * 100) + "%" : String.valueOf(left);
                     if (horizontal) Draw.centered(g, f, s, ix + 8, iy + 19, c, true);
-                    else g.drawString(f, s, ix + cell + 4, iy + 5, c, true);
+                    else Draw.str(g, f, s, ix + cell + 4, iy + 5, c, true);
                 }
             }
             if (horizontal) ix += cell + 6; else iy += cell + 2;
@@ -121,28 +126,33 @@ public final class HudExtras {
             if (idx % 45 == 0) {
                 String s = dirs[idx / 45];
                 int c = idx == 0 ? Theme.a(Theme.RED, a) : Theme.a(0xE6F8EC, a);
-                g.drawString(f, s, px - f.width(s) / 2, y + 5, c, false);
+                Draw.str(g, f, s, px - f.width(s) / 2, y + 5, c, false);
             } else if (idx % 15 == 0) {
-                g.fill(px, y + 8, px + 1, y + 12, Theme.a(Theme.accentRgb(), a));
+                Draw.fill(g, px, y + 8, px + 1, y + 12, Theme.a(Theme.accentRgb(), a));
                 if (m.b("degrees").value && idx % 30 == 0) {
                     String s = String.valueOf(idx);
-                    g.drawString(f, s, px - f.width(s) / 2, y + 11, Theme.a(0x86A894, a), false);
+                    Draw.str(g, f, s, px - f.width(s) / 2, y + 11, Theme.a(0x86A894, a), false);
                 }
-            } else g.fill(px, y + 9, px + 1, y + 11, Theme.a(Theme.accentRgb(), a / 2));
+            } else Draw.fill(g, px, y + 9, px + 1, y + 11, Theme.a(Theme.accentRgb(), a / 2));
         }
         g.disableScissor();
-        g.fill(x + w / 2, y + 2, x + w / 2 + 1, y + 5, Theme.accent());
-        g.fill(x + w / 2 - 1, y + h - 3, x + w / 2 + 2, y + h - 2, Theme.accent());
+        Draw.fill(g, x + w / 2, y + 2, x + w / 2 + 1, y + 5, Theme.accent());
+        Draw.fill(g, x + w / 2 - 1, y + h - 3, x + w / 2 + 2, y + h - 2, Theme.accent());
     }
 
     // ───────── Module List ─────────
     public static void moduleList(GuiGraphics g, Minecraft mc, int W, int H) {
         Module ml = Modules.MODULE_LIST;
         Font f = mc.font;
-        List<Module> on = new ArrayList<>();
-        for (Module m : Modules.ALL) if (m.on() && !m.noToggle && m.category != Category.CLIENT) on.add(m);
+        List<Module> on = enabled;
+        long stamp = System.currentTimeMillis();
+        if (stamp - listStamp > 250) {
+            listStamp = stamp;
+            on.clear();
+            for (Module m : Modules.ALL) if (m.on() && !m.noToggle && m.category != Category.CLIENT) on.add(m);
+            on.sort(Comparator.comparingInt((Module m) -> -f.width(m.name)));
+        }
         if (on.isEmpty()) return;
-        on.sort(Comparator.comparingInt((Module m) -> -f.width(m.name)));
         boolean right = ml.m("position").index == 0;
         boolean bar = ml.b("bar").value, bg = ml.b("background").value, rainbow = ml.b("gradient").value;
         int rowH = 12, y = ml.n("y").i(), maxW = 0;
@@ -155,8 +165,8 @@ public final class HudExtras {
             int x = right ? W - w - 4 : 4;
             int c = rainbow ? (0xFF000000 | Palette.rgb(15, Palette.phase() + i * 0.06)) : Theme.accent();
             if (bg) Draw.rrect(g, x, y, w, rowH - 1, 2, 0xB0070C09);
-            if (bar) g.fill(right ? x + w - 2 : x, y, right ? x + w : x + 2, y + rowH - 1, c);
-            g.drawString(f, m.name, right ? x + 3 : x + 5, y + 2, c, true);
+            if (bar) Draw.fill(g, right ? x + w - 2 : x, y, right ? x + w : x + 2, y + rowH - 1, c);
+            Draw.str(g, f, m.name, right ? x + 3 : x + 5, y + 2, c, true);
             y += rowH; i++;
         }
     }
@@ -165,7 +175,11 @@ public final class HudExtras {
     public static void info(GuiGraphics g, Minecraft mc, int W, int H) {
         Module m = Modules.INFO_HUD;
         Font f = mc.font;
-        List<String> rows = new ArrayList<>();
+        List<String> rows = infoRows;
+        long stamp = System.currentTimeMillis();
+        if (stamp - infoStamp > 100) {
+        infoStamp = stamp;
+        rows.clear();
         if (m.b("speed").value) {
             double dx = mc.player.getX() - mc.player.xo, dz = mc.player.getZ() - mc.player.zo;
             rows.add(String.format("Speed  %.1f b/s", Math.sqrt(dx * dx + dz * dz) * 20.0));
@@ -186,14 +200,16 @@ public final class HudExtras {
             String b = mc.level.getBiome(mc.player.blockPosition()).unwrapKey().map(k -> k.identifier().getPath()).orElse("?");
             rows.add("Biome  " + b.replace('_', ' '));
         }
+        }
         if (rows.isEmpty()) return;
         int w = 80;
         for (String r : rows) w = Math.max(w, f.width(r) + 18);
+        w = HudLayout.width("info", w);
         int h = rows.size() * 11 + 10;
         int x = m.m("position").index == 1 ? W - w - 6 : 6, y = m.m("position").index == 1 ? 80 : 110;
         HudLayout.bounds("info", x, y, w, h);
         Draw.panel(g, x, y, w, h);
         int ry = y + 6;
-        for (String r : rows) { g.drawString(f, r, x + 10, ry, Theme.TEXT, true); ry += 11; }
+        for (String r : rows) { Draw.str(g, f, r, x + 10, ry, Theme.TEXT, true); ry += 11; }
     }
 }

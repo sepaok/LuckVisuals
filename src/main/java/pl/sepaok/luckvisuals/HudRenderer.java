@@ -30,6 +30,8 @@ public final class HudRenderer {
     };
     private static final Map<String, Integer> maxDur = new HashMap<>();
     private static float cinematic = 0f;
+    private static LivingEntity shownTarget;
+    private static int shownCombo;
     private static final DateTimeFormatter HHMM = DateTimeFormatter.ofPattern("HH:mm");
     private static final List<String> wmParts = new ArrayList<>();
     private static long wmStamp, potionStamp, comboPunch;
@@ -54,6 +56,7 @@ public final class HudRenderer {
         pl.sepaok.luckvisuals.fx.World3D.render(g, mc, partial);
         if (Modules.TARGET_HEALTH.on()) HudMore.targetHealth(g, mc, partial);
         if (Modules.LYRICS.on()) pl.sepaok.luckvisuals.fx.Lyrics.renderWorld(g, mc);
+        if (Modules.LYRICS.on() || (Modules.ISLAND.on() && Modules.ISLAND.b("music").value)) pl.sepaok.luckvisuals.lyrics.Music.update();
         float s = Style.scale();
         g.pose().pushMatrix();
         g.pose().scale(s, s);
@@ -65,24 +68,31 @@ public final class HudRenderer {
         if (Modules.EDGE_GLOW.on()) HudMore.edgeGlow(g, mc, W, H);
         if (Modules.SNOW.on()) HudMore.snow(g, mc, W, H);
         cinematic(g, W, H);
-        if (Modules.WATERMARK.on()) { HudLayout.begin(g, "watermark"); watermark(g, mc, W, col); HudLayout.end(g); }
-        if (Modules.COORDS.on()) { HudLayout.begin(g, "coords"); coords(g, mc, W, col); HudLayout.end(g); }
-        if (Modules.POTIONS.on()) { HudLayout.begin(g, "potions"); potions(g, mc, W, col); HudLayout.end(g); }
-        if (Modules.COOLDOWNS.on()) { HudLayout.begin(g, "cooldowns"); cooldowns(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.TARGET_HUD.on()) { HudLayout.begin(g, "target_hud"); targetHud(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.COMBO.on()) { HudLayout.begin(g, "combo"); combo(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.LYRICS.on()) { HudLayout.begin(g, "lyrics"); pl.sepaok.luckvisuals.fx.Lyrics.hud(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.KEYSTROKES.on()) { HudLayout.begin(g, "keystrokes"); HudExtras.keystrokes(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.ARMOR_HUD.on()) { HudLayout.begin(g, "armor"); HudExtras.armor(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.COMPASS.on()) { HudLayout.begin(g, "compass"); HudExtras.compass(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.MODULE_LIST.on()) { HudLayout.begin(g, "modlist"); HudExtras.moduleList(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.INFO_HUD.on()) { HudLayout.begin(g, "info"); HudExtras.info(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.HEALTH_HUD.on()) { HudLayout.begin(g, "health"); HudMore.health(g, mc, W, H); HudLayout.end(g); }
-        if (Modules.NOTIFICATIONS.on()) { HudLayout.begin(g, "notify"); HudMore.notifications(g, mc, W, H); HudLayout.end(g); }
+        var player = mc.player;
+        if (HudLayout.begin(g, "watermark", Modules.WATERMARK.on())) { watermark(g, mc, W, col); HudLayout.end(g); }
+        if (HudLayout.begin(g, "coords", Modules.COORDS.on())) { coords(g, mc, W, col); HudLayout.end(g); }
+        if (HudLayout.begin(g, "potions", Modules.POTIONS.on() && !player.getActiveEffects().isEmpty())) { potions(g, mc, W, col); HudLayout.end(g); }
+        boolean cooling = Modules.COOLDOWNS.on() && collectCooldowns(mc);
+        if (HudLayout.begin(g, "cooldowns", cooling)) { cooldowns(g, mc, W, H); HudLayout.end(g); }
+        LivingEntity target = CombatState.target();
+        if (target != null) shownTarget = target;
+        if (HudLayout.begin(g, "target_hud", Modules.TARGET_HUD.on() && target != null)) { targetHud(g, mc, W, H); HudLayout.end(g); }
+        else if (target == null) shownTarget = null;
+        int hits = CombatState.combo();
+        if (hits > 0) shownCombo = hits;
+        if (HudLayout.begin(g, "combo", Modules.COMBO.on() && hits > 0)) { combo(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "lyrics", Modules.LYRICS.on())) { pl.sepaok.luckvisuals.fx.Lyrics.hud(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "keystrokes", Modules.KEYSTROKES.on())) { HudExtras.keystrokes(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "armor", Modules.ARMOR_HUD.on())) { HudExtras.armor(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "compass", Modules.COMPASS.on())) { HudExtras.compass(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "modlist", Modules.MODULE_LIST.on())) { HudExtras.moduleList(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "info", Modules.INFO_HUD.on())) { HudExtras.info(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "health", Modules.HEALTH_HUD.on())) { HudMore.health(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "notify", Modules.NOTIFICATIONS.on())) { HudMore.notifications(g, mc, W, H); HudLayout.end(g); }
         if (Modules.HIT_MARKER.on()) hitMarker(g, W, H);
         if (Modules.COOLDOWN_RING.on()) cooldownRing(g, mc, W, H);
         damageNumbers(g, mc, W, H);
-        if (Modules.ISLAND.on()) { HudLayout.begin(g, "island"); Island.render(g, mc, W); HudLayout.end(g); }
+        if (HudLayout.begin(g, "island", Modules.ISLAND.on())) { Island.render(g, mc, W); HudLayout.end(g); }
         g.pose().popMatrix();
     }
 
@@ -108,12 +118,12 @@ public final class HudRenderer {
             for (int i = 0; i < 48; i++) {
                 double a = i * Math.PI * 2 / 48;
                 int x = cx + (int) Math.round(Math.cos(a) * r), y = cy + (int) Math.round(Math.sin(a) * r);
-                if (ol) g.fill(x - 1, y - 1, x + th + 1, y + th + 1, 0xAA000000);
-                g.fill(x, y, x + th, y + th, c);
+                if (ol) Draw.fill(g, x - 1, y - 1, x + th + 1, y + th + 1, 0xAA000000);
+                Draw.fill(g, x, y, x + th, y + th, c);
             }
         } else if (style == 2) { // Dot
-            if (ol) g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xAA000000);
-            g.fill(cx - 1, cy - 1, cx + 2, cy + 2, c);
+            if (ol) Draw.fill(g, cx - 2, cy - 2, cx + 3, cy + 3, 0xAA000000);
+            Draw.fill(g, cx - 1, cy - 1, cx + 2, cy + 2, c);
         } else {
             int g0 = style == 1 ? 0 : gap;
             // cztery ramiona (Plus = bez przerwy)
@@ -125,7 +135,7 @@ public final class HudRenderer {
                 } else {
                     y1 = a[1] < 0 ? cy - g0 - size : cy + g0; y2 = y1 + size; x1 = cx - lo; x2 = cx + hi;
                 }
-                if (ol) g.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xAA000000);
+                if (ol) Draw.fill(g, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xAA000000);
             }
             for (int[] a : arms) {
                 int x1, y1, x2, y2;
@@ -134,12 +144,12 @@ public final class HudRenderer {
                 } else {
                     y1 = a[1] < 0 ? cy - g0 - size : cy + g0; y2 = y1 + size; x1 = cx - lo; x2 = cx + hi;
                 }
-                g.fill(x1, y1, x2, y2, c);
+                Draw.fill(g, x1, y1, x2, y2, c);
             }
         }
         if (m.b("dot").value && style != 2) {
-            if (ol) g.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xAA000000);
-            g.fill(cx - 1, cy - 1, cx + 1, cy + 1, c);
+            if (ol) Draw.fill(g, cx - 2, cy - 2, cx + 2, cy + 2, 0xAA000000);
+            Draw.fill(g, cx - 1, cy - 1, cx + 1, cy + 1, c);
         }
         g.pose().popMatrix();
     }
@@ -148,7 +158,7 @@ public final class HudRenderer {
     private static int[] place(int[] col, boolean right, int W, int w, int h) {
         int side = right ? 1 : 0;
         int y = col[side];
-        col[side] += h + 4;
+        col[side] += Math.round((h + 4) * Theme.alpha); // znikający panel płynnie zwalnia miejsce
         return new int[]{right ? W - w - 6 : 6, y};
     }
 
@@ -170,7 +180,7 @@ public final class HudRenderer {
         }
         if (tint > 0.001f) {
             int rgb = m.m("tint_color").index == 0 ? Theme.accentRgb() : Palette.rgb(m.m("tint_color"));
-            g.fill(0, 0, W, H, Theme.a(rgb, (int) (tint * 255)));
+            Draw.fill(g, 0, 0, W, H, Theme.a(rgb, (int) (tint * 255)));
         }
         if (vig > 0.001f) {
             int edge = Math.max(30, Math.min(W, H) / 3);
@@ -184,8 +194,8 @@ public final class HudRenderer {
                 float f = 1f - i / (float) steps;
                 int ca = (int) (a * f * f);
                 int x = i * sw;
-                g.fill(x, 0, x + sw, H, ca << 24);
-                g.fill(W - x - sw, 0, W - x, H, ca << 24);
+                Draw.fill(g, x, 0, x + sw, H, ca << 24);
+                Draw.fill(g, W - x - sw, 0, W - x, H, ca << 24);
             }
         }
     }
@@ -196,8 +206,8 @@ public final class HudRenderer {
         cinematic += (target - cinematic) * Anim.k(0.12f);
         int h = Math.round(cinematic);
         if (h <= 0) return;
-        g.fill(0, 0, W, h, 0xFF000000);
-        g.fill(0, H - h, W, H, 0xFF000000);
+        Draw.fill(g, 0, 0, W, h, 0xFF000000);
+        Draw.fill(g, 0, H - h, W, H, 0xFF000000);
     }
 
     private static void watermark(GuiGraphics g, Minecraft mc, int W, int[] col) {
@@ -219,17 +229,18 @@ public final class HudRenderer {
         String brand = style == 2 ? "luck" : "Luck Visuals";
         int w = f.width(brand) + 18;
         for (String p : parts) w += f.width(p) + 12;
+        w = HudLayout.width("watermark", w);
         int h = 18;
         int[] pos = place(col, m.m("position").index == 1, W, w, h);
         HudLayout.bounds("watermark", pos[0], pos[1], w, h);
         Draw.panel(g, pos[0], pos[1], w, h);
         int x = pos[0] + 10;
-        g.drawString(f, brand, x, pos[1] + 5, Theme.accent(), true);
+        Draw.str(g, f, brand, x, pos[1] + 5, Theme.accent(), true);
         x += f.width(brand) + 8;
         for (String p : parts) {
             Draw.rrect(g, x, pos[1] + 5, 1, 8, 0, Theme.accentSoft(0x55));
             x += 5;
-            g.drawString(f, p, x, pos[1] + 5, Theme.TEXT_DIM, true);
+            Draw.str(g, f, p, x, pos[1] + 5, Theme.TEXT_DIM, true);
             x += f.width(p) + 7;
         }
         if (Style.glow()) Draw.underline(g, pos[0] + 4, pos[1] + h - 1, w - 8);
@@ -250,12 +261,13 @@ public final class HudRenderer {
         String dir = m.b("direction").value ? mc.player.getDirection().getSerializedName() : null;
         int w = f.width(pos) + 18;
         if (dir != null) w = Math.max(w, f.width(dir) + 18);
+        w = HudLayout.width("coords", w);
         int h = dir != null ? 30 : 18;
         int[] p = place(col, m.m("position").index == 1, W, w, h);
         HudLayout.bounds("coords", p[0], p[1], w, h);
         Draw.panel(g, p[0], p[1], w, h);
-        g.drawString(f, pos, p[0] + 10, p[1] + 5, Theme.TEXT, true);
-        if (dir != null) g.drawString(f, dir, p[0] + 10, p[1] + 17, Theme.TEXT_DIM, true);
+        Draw.str(g, f, pos, p[0] + 10, p[1] + 5, Theme.TEXT, true);
+        if (dir != null) Draw.str(g, f, dir, p[0] + 10, p[1] + 17, Theme.TEXT_DIM, true);
         if (Style.glow()) Draw.underline(g, p[0] + 4, p[1] + h - 1, w - 8);
     }
 
@@ -270,7 +282,7 @@ public final class HudRenderer {
         long now = System.currentTimeMillis();
         List<String[]> rows = potionRows;
         List<Float> fracs = potionFracs;
-        if (now - potionStamp > 200) {
+        if (!mc.player.getActiveEffects().isEmpty() && now - potionStamp > 200) {
         potionStamp = now;
         rows.clear();
         fracs.clear();
@@ -296,44 +308,54 @@ public final class HudRenderer {
         int w = 90;
         for (String[] r : rows) w = Math.max(w, f.width(r[0]) + f.width(r[1]) + 34);
         int rh = bars ? 16 : 12;
-        int h = 20 + rows.size() * rh;
+        int h = HudLayout.height("potions", 22 + rows.size() * rh);
+        w = HudLayout.width("potions", w);
         int[] p = place(col, m.m("position").index == 1, W, w, h);
         HudLayout.bounds("potions", p[0], p[1], w, h);
         Draw.panel(g, p[0], p[1], w, h);
-        g.drawString(f, "Potions", p[0] + 10, p[1] + 5, Theme.accent(), true);
-        int ry = p[1] + 18;
-        for (int i = 0; i < rows.size(); i++) {
-            g.drawString(f, rows.get(i)[0], p[0] + 10, ry, Theme.TEXT, true);
-            g.drawString(f, rows.get(i)[1], p[0] + w - 10 - f.width(rows.get(i)[1]), ry, Theme.TEXT_DIM, true);
+        Draw.header(g, f, "Potions", p[0], p[1], w);
+        int ry = p[1] + 21;
+        for (int i = 0; i < rows.size() && ry + 9 <= p[1] + h; i++) {
+            Draw.str(g, f, rows.get(i)[0], p[0] + 10, ry, Theme.TEXT, true);
+            Draw.str(g, f, rows.get(i)[1], p[0] + w - 10 - f.width(rows.get(i)[1]), ry, Theme.TEXT_DIM, true);
             if (bars) Draw.bar(g, p[0] + 10, ry + 10, w - 20, 2, fracs.get(i), Theme.accent());
             ry += rh;
         }
+    }
+
+    /** Zbiera aktywne cooldowny; po ich końcu zostają ostatnie wiersze na czas zanikania. */
+    private static boolean collectCooldowns(Minecraft mc) {
+        boolean any = false;
+        for (int i = 0; i < TRACKED.length; i++) {
+            if (cdStacks[i] == null) cdStacks[i] = new ItemStack(TRACKED[i]);
+            float pr = mc.player.getCooldowns().getCooldownPercent(cdStacks[i], 0f);
+            if (pr > 0f) {
+                if (!any) { cdRows.clear(); any = true; }
+                cdRows.add(new Object[]{cdStacks[i].getHoverName().getString(), pr});
+            }
+        }
+        return any;
     }
 
     private static void cooldowns(GuiGraphics g, Minecraft mc, int W, int H) {
         Module m = Modules.COOLDOWNS;
         Font f = mc.font;
         List<Object[]> rows = cdRows;
-        rows.clear();
-        for (int i = 0; i < TRACKED.length; i++) {
-            if (cdStacks[i] == null) cdStacks[i] = new ItemStack(TRACKED[i]);
-            float pr = mc.player.getCooldowns().getCooldownPercent(cdStacks[i], 0f);
-            if (pr > 0f) rows.add(new Object[]{cdStacks[i].getHoverName().getString(), pr});
-        }
         if (rows.isEmpty()) return;
-        int w = 112, h = 20 + rows.size() * 15;
+        int w = 112, h = HudLayout.height("cooldowns", 22 + rows.size() * 15);
         boolean right = m.m("position").index == 0;
         int x = right ? W - w - 6 : 6, y = H - h - 40;
         HudLayout.bounds("cooldowns", x, y, w, h);
         Draw.panel(g, x, y, w, h);
-        g.drawString(f, "Cooldowns", x + 10, y + 5, Theme.accent(), true);
-        int ry = y + 18;
+        Draw.header(g, f, "Cooldowns", x, y, w);
+        int ry = y + 21;
         for (Object[] r : rows) {
+            if (ry + 13 > y + h) break;
             float pr = (Float) r[1];
-            g.drawString(f, (String) r[0], x + 10, ry, Theme.TEXT, true);
+            Draw.str(g, f, (String) r[0], x + 10, ry, Theme.TEXT, true);
             if (m.b("percent").value) {
                 String s = Math.round(pr * 100) + "%";
-                g.drawString(f, s, x + w - 10 - f.width(s), ry, Theme.TEXT_DIM, true);
+                Draw.str(g, f, s, x + w - 10 - f.width(s), ry, Theme.TEXT_DIM, true);
             }
             Draw.bar(g, x + 10, ry + 10, w - 20, 3, 1f - pr, Theme.accent());
             ry += 15;
@@ -341,7 +363,7 @@ public final class HudRenderer {
     }
 
     private static void targetHud(GuiGraphics g, Minecraft mc, int W, int H) {
-        LivingEntity t = CombatState.target();
+        LivingEntity t = shownTarget;
         if (t == null) return;
         Module m = Modules.TARGET_HUD;
         Font f = mc.font;
@@ -358,12 +380,12 @@ public final class HudRenderer {
         float hp = t.getHealth(), max = Math.max(1f, t.getMaxHealth());
         float frac = hp / max;
         int hc = frac > 0.5f ? Theme.accent() : (frac > 0.25f ? Theme.YELLOW : Theme.RED);
-        String name = t.getName().getString();
-        g.drawString(f, name, x + 10, y + 6, Theme.TEXT, true);
+        String name = Draw.ellipsize(f, t.getName().getString(), w - (m.b("hp_text").value ? 48 : 20));
+        Draw.str(g, f, name, x + 10, y + 6, Theme.TEXT, true);
         if (m.b("hp_text").value) {
             if (hp != thHp) { thHp = hp; thText = String.format("%.1f", hp); }
             String s = thText;
-            g.drawString(f, s, x + w - 10 - f.width(s), y + 6, hc, true);
+            Draw.str(g, f, s, x + w - 10 - f.width(s), y + 6, hc, true);
         }
         Draw.bar(g, x + 10, y + 18, w - 20, compact ? 4 : 6, frac, hc);
         if (!compact) {
@@ -376,7 +398,7 @@ public final class HudRenderer {
             }
             int c = CombatState.combo();
             if (c > 0) { if (sb.length() > 0) sb.append("   "); sb.append(c).append("x"); }
-            if (sb.length() > 0) g.drawString(f, sb.toString(), x + 10, ty, Theme.TEXT_DIM, false);
+            if (sb.length() > 0) Draw.str(g, f, sb.toString(), x + 10, ty, Theme.TEXT_DIM, false);
         }
     }
 
@@ -394,23 +416,23 @@ public final class HudRenderer {
             return;
         }
         if (style == 1) {
-            g.fill(cx - gap - len, cy, cx - gap, cy + th, color);
-            g.fill(cx + gap, cy, cx + gap + len, cy + th, color);
-            g.fill(cx, cy - gap - len, cx + th, cy - gap, color);
-            g.fill(cx, cy + gap, cx + th, cy + gap + len, color);
+            Draw.fill(g, cx - gap - len, cy, cx - gap, cy + th, color);
+            Draw.fill(g, cx + gap, cy, cx + gap + len, cy + th, color);
+            Draw.fill(g, cx, cy - gap - len, cx + th, cy - gap, color);
+            Draw.fill(g, cx, cy + gap, cx + th, cy + gap + len, color);
             return;
         }
         for (int i = 0; i < 4; i++) {
             int sx = (i % 2 == 0) ? -1 : 1, sy = (i < 2) ? -1 : 1;
             for (int k = 0; k < len; k++) {
                 int x = cx + sx * (gap + k), y = cy + sy * (gap + k);
-                g.fill(x, y, x + th, y + th, color);
+                Draw.fill(g, x, y, x + th, y + th, color);
             }
         }
     }
 
     private static void combo(GuiGraphics g, Minecraft mc, int W, int H) {
-        int c = CombatState.combo();
+        int c = shownCombo;
         if (c <= 0) return;
         Module m = Modules.COMBO;
         Font f = mc.font;
@@ -434,7 +456,7 @@ public final class HudRenderer {
             Draw.scaledText(g, f, t, W / 2f - f.width(t) * 1.3f / 2f, y, 1.3f, Theme.accent(), true);
         } else {
             Draw.panel(g, x, y, w, h);
-            g.drawString(f, t, x + 11, y + 5, Theme.accent(), true);
+            Draw.str(g, f, t, x + 11, y + 5, Theme.accent(), true);
             if (m.b("bar").value) Draw.bar(g, x + 10, y + 15, w - 20, 2, CombatState.comboTimeLeft(), Theme.accentDim());
         }
         g.pose().popMatrix();
@@ -456,7 +478,7 @@ public final class HudRenderer {
         g.pose().translate(cx, cy);
         g.pose().scale(0.5f, 0.5f); // podwójna rozdzielczość = gładszy łuk
         for (int i = 0; i < ringCount; i += 4)
-            g.fill(ringSpans[i], ringSpans[i + 1], ringSpans[i + 2], ringSpans[i + 1] + 1, ringSpans[i + 3] == 1 ? lit : 0x55101810);
+            Draw.fill(g, ringSpans[i], ringSpans[i + 1], ringSpans[i + 2], ringSpans[i + 1] + 1, ringSpans[i + 3] == 1 ? lit : 0x55101810);
         g.pose().popMatrix();
     }
 

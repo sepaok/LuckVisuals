@@ -3,183 +3,253 @@ package pl.sepaok.luckvisuals.fx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import pl.sepaok.luckvisuals.Draw;
 import pl.sepaok.luckvisuals.HudLayout;
 import pl.sepaok.luckvisuals.Palette;
 import pl.sepaok.luckvisuals.Theme;
 import pl.sepaok.luckvisuals.lyrics.LyricsProvider;
 import pl.sepaok.luckvisuals.lyrics.MediaWatcher;
+import pl.sepaok.luckvisuals.lyrics.Music;
 import pl.sepaok.luckvisuals.module.Module;
 import pl.sepaok.luckvisuals.module.Modules;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
-/** 3D Lyrics: linijki tekstu aktualnego utworu (Spotify) unoszą się w przestrzeni wokół gracza. */
+/** 3D Lyrics: linijki tekstu aktualnego utworu unoszą się w przestrzeni wokół gracza. */
 public final class Lyrics {
     private Lyrics() {}
 
-    private static final class FL { String text; double x, y, z, refDist; long born; long life; }
+    /** Jedna linijka w świecie; łamanie i szerokości liczone raz, przy utworzeniu. */
+    private static final class FL {
+        String[] rows; int[] widths; Component[] colored; int maxWidth;
+        double x, y, z, refDist, age, life;
+    }
+
+    private static final int WRAP = 220;
+    // ogniskowa odniesienia: ekran o wysokości 360 px GUI przy FOV 70
+    private static final double REF_FOCAL = 180.0 / Math.tan(Math.toRadians(35));
+
     private static final List<FL> floaters = new ArrayList<>();
     private static final Random R = new Random();
-    private static String trackKey = "";
-    private static LyricsProvider.Line[] lines;
-    private static int lastIdx = -2;
-    private static long lastFrame;
+    private static String spawnedKey = "";
+    private static int spawnedIndex = -1, seenSeek;
+    private static long lastNanos;
+    private static Object level;
+    private static long coloredStamp;
+    private static int side = 1;
 
-    /** Uruchamia/zatrzymuje odczyt systemowy zależnie od stanu modułu. */
+    /** Uruchamia/zatrzymuje odczyt systemowy zależnie od ustawień. */
     public static void tick() {
-        if (Modules.LYRICS.on()) MediaWatcher.start(); else if (MediaWatcher.get() != null || !"wyłączone".equals(MediaWatcher.status())) MediaWatcher.stop();
+        boolean wanted = Modules.LYRICS.on() || (Modules.ISLAND.on() && Modules.ISLAND.b("music").value);
+        if (wanted) MediaWatcher.start();
+        else if (!"wyłączone".equals(MediaWatcher.status())) MediaWatcher.stop();
     }
 
-    private static int idxFor(double pos) {
-        if (lines == null || lines.length == 0) return -1;
-        int lo = 0, hi = lines.length - 1, ans = -1;
-        while (lo <= hi) { int mid = (lo + hi) >>> 1; if (lines[mid].t <= pos) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
-        return ans;
-    }
-
-    /** Aktualizuje stan (utwór, indeks linii); zwraca aktualną pozycję lub -1. */
-    private static double update(Module m) {
-        MediaWatcher.Info in = MediaWatcher.get();
-        if (in == null) { lines = null; trackKey = ""; floaters.clear(); lastIdx = -2; return -1; }
-        String key = in.key();
-        if (!key.equals(trackKey)) { trackKey = key; lines = null; floaters.clear(); lastIdx = -2; }
-        if (lines == null) lines = LyricsProvider.get(in.artist, in.title, in.end, m.b("online").value);
-        double pos = in.position() + m.n("offset").value / 1000.0;
-        if (!in.playing || lines == null || lines.length == 0) return pos;
-        int idx = idxFor(pos);
-        if (idx != lastIdx) {
-            boolean jump = lastIdx < 0 || Math.abs(idx - lastIdx) > 1;
-            lastIdx = idx;
-            if (jump) floaters.clear();
-            if (idx >= 0 && !lines[idx].text.isEmpty() && m.m("mode").index == 0) spawn(m, lines[idx], idx);
+    private static List<String> wrap(Font f, String text, int width, int maxRows) {
+        List<String> out = new ArrayList<>();
+        String rest = text.trim();
+        while (!rest.isEmpty() && out.size() < maxRows - 1 && f.width(rest) > width) {
+            String head = f.plainSubstrByWidth(rest, width);
+            int space = head.lastIndexOf(' ');
+            if (space > 0) head = head.substring(0, space);
+            if (head.isEmpty()) break;
+            out.add(head);
+            rest = rest.substring(head.length()).trim();
         }
-        return pos;
+        if (!rest.isEmpty()) out.add(Draw.ellipsize(f, rest, width));
+        return out;
     }
 
-    private static void spawn(Module m, LyricsProvider.Line line, int idx) {
-        double next = idx + 1 < lines.length ? lines[idx + 1].t : line.t + 4;
-        double dur = Math.max(1.8, Math.min(9.0, next - line.t)) + 1.4;
-        double[] f = Fx3D.fwd();
-        double yaw = Math.atan2(-f[0], f[2]);
-        double spread = Math.toRadians(m.n("spread").value);
-        double a = yaw + (R.nextDouble() * 2 - 1) * spread, p = Math.toRadians(m.n("height").value) + (R.nextDouble() - 0.3) * 0.25;
-        double d = m.n("distance").value;
+    private static void fadeOutAll() {
+        for (FL fl : floaters) fl.life = Math.min(fl.life, fl.age + 0.35);
+    }
+
+    private static void spawn(Module m, Font f, int index) {
+        LyricsProvider.Line line = Music.lines[index];
+        if (line.text.isBlank()) return;
+        double next = index + 1 < Music.lines.length ? Music.lines[index + 1].t : line.t + 4;
         FL fl = new FL();
-        fl.text = line.text;
-        fl.x = Fx3D.camX() - Math.sin(a) * Math.cos(p) * d;
-        fl.y = Fx3D.camY() + Math.sin(p) * d;
-        fl.z = Fx3D.camZ() + Math.cos(a) * Math.cos(p) * d;
+        List<String> rows = wrap(f, line.text, WRAP, 3);
+        fl.rows = rows.toArray(new String[0]);
+        fl.widths = new int[fl.rows.length];
+        for (int i = 0; i < fl.rows.length; i++) {
+            fl.widths[i] = f.width(fl.rows[i]);
+            fl.maxWidth = Math.max(fl.maxWidth, fl.widths[i]);
+        }
+        fl.life = Math.max(1.8, Math.min(9.0, next - line.t)) + 1.4;
+        double[] fwd = Fx3D.fwd();
+        side = -side; // na przemian po lewej i prawej, żeby linie się nie nakładały
+        double yaw = Math.atan2(-fwd[0], fwd[2]) + side * (0.15 + 0.85 * R.nextDouble()) * Math.toRadians(m.n("spread").value) * 0.6;
+        double pitch = Math.toRadians(m.n("height").value + (Math.floorMod(index, 3) - 1) * 6);
+        double d = m.n("distance").value;
+        fl.x = Fx3D.camX() - Math.sin(yaw) * Math.cos(pitch) * d;
+        fl.y = Fx3D.camY() + Math.sin(pitch) * d;
+        fl.z = Fx3D.camZ() + Math.cos(yaw) * Math.cos(pitch) * d;
         fl.refDist = d;
-        fl.born = System.currentTimeMillis(); fl.life = (long) (dur * 1000);
         floaters.add(fl);
+        coloredStamp = 0;
         int max = m.n("lines").i();
         while (floaters.size() > max) floaters.remove(0);
     }
 
-    /** Tekst z gradientem kolorów między znakami (opcjonalnie przesuwany w czasie). */
-    private static net.minecraft.network.chat.Component gradient(String text, int a, int b, double shift) {
-        net.minecraft.network.chat.MutableComponent out = net.minecraft.network.chat.Component.empty();
+    /** Tekst z gradientem między znakami; wynik jest cache'owany. */
+    private static Component gradient(String text, int a, int b, double shift) {
+        MutableComponent out = Component.empty();
         int n = Math.max(1, text.length() - 1);
-        for (int i = 0; i < text.length(); i++) {
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
             double t = (double) i / n;
             t = shift > 0 ? 0.5 + 0.5 * Math.sin((t + shift) * Math.PI * 2) : t;
-            out.append(net.minecraft.network.chat.Component.literal(String.valueOf(text.charAt(i))).withColor(Fx3D.blend(a, b, t)));
+            out.append(Component.literal(new String(Character.toChars(cp))).withColor(Fx3D.blend(a, b, t)));
+            i += Character.charCount(cp);
         }
         return out;
     }
 
-    private static int argb(int rgb, double alpha) { return (Math.max(8, Math.min(255, (int) (alpha * 255))) << 24) | (rgb & 0xFFFFFF); }
+    private static int argb(int rgb, double alpha) { return (Math.max(0, Math.min(255, (int) (alpha * 255))) << 24) | (rgb & 0xFFFFFF); }
 
-    /** Tryb 3D: tekst zakotwiczony w świecie, rzutowany na ekran (pełny układ ekranu, bez skali HUD). */
+    private static void recolor(Module m, long now) {
+        int fill = m.m("fill").index;
+        // animowany gradient i palety zmienne w czasie: odświeżanie 20 razy na sekundę
+        if (coloredStamp != 0 && now - coloredStamp < 50) return;
+        coloredStamp = now;
+        int a = Palette.rgb(m.m("color").index, Palette.phase()), b = Palette.rgb(m.m("color2").index, Palette.phase());
+        double shift = fill == 2 ? (now % 3000L) / 3000.0 : 0.0;
+        for (FL fl : floaters) {
+            fl.colored = new Component[fl.rows.length];
+            for (int i = 0; i < fl.rows.length; i++)
+                fl.colored[i] = fill == 0 ? Component.literal(fl.rows[i]).withColor(a) : gradient(fl.rows[i], a, b, shift);
+        }
+    }
+
+    /** Tryb 3D: tekst zakotwiczony w świecie, rzutowany na ekran (bez skali HUD). */
     public static void renderWorld(GuiGraphics g, Minecraft mc) {
         Module m = Modules.LYRICS;
-        if (m.m("mode").index != 0) { update(m); return; }
+        Music.update();
+        long nanos = System.nanoTime();
+        double dt = Math.min(0.1, (nanos - lastNanos) / 1e9);
+        lastNanos = nanos;
+        if (m.m("mode").index != 0 || mc.level != level) {
+            level = mc.level;
+            floaters.clear();
+            spawnedIndex = -1;
+            if (m.m("mode").index != 0) return;
+        }
         Fx3D.begin(g, mc);
-        update(m);
-        if (floaters.isEmpty()) return;
         Font f = mc.font;
+
+        if (!Music.key.equals(spawnedKey)) { spawnedKey = Music.key; spawnedIndex = -1; fadeOutAll(); }
+        if (Music.seekCount != seenSeek) { seenSeek = Music.seekCount; spawnedIndex = -1; fadeOutAll(); }
+        boolean paused = Music.info == null || !Music.info.playing;
+        if (!paused && Music.lines != null && Music.index >= 0 && Music.index < Music.lines.length && Music.index > spawnedIndex) {
+            spawnedIndex = Music.index;
+            spawn(m, f, spawnedIndex);
+        }
+        if (floaters.isEmpty()) return;
+
         long now = System.currentTimeMillis();
-        double dt = Math.min(0.1, (now - lastFrame) / 1000.0); lastFrame = now;
-        int cA = Palette.rgb(m.m("color").index, Palette.phase()), cB = Palette.rgb(m.m("color2").index, Palette.phase());
-        int fill = m.m("fill").index;
-        int glowC = Palette.rgb(m.m("color3").index, Palette.phase());
-        double shift = fill == 2 ? (System.currentTimeMillis() % 3000L) / 3000.0 : 0.0;
+        recolor(m, now);
         boolean glow = m.b("glow").value;
+        int glowColor = Palette.rgb(m.m("color3").index, Palette.phase());
         double size = m.n("size").value;
-        Iterator<FL> it = floaters.iterator();
-        int i = 0, n = floaters.size();
-        while (it.hasNext()) {
-            FL fl = it.next();
-            double age = (now - fl.born) / 1000.0, life = fl.life / 1000.0;
-            if (age > life) { it.remove(); continue; }
-            double alpha = Math.min(1.0, Math.min(age / 0.35, (life - age) / 0.7));
-            double rank = n <= 1 ? 1.0 : 0.45 + 0.55 * (++i) / n;      // starsze linie są ciemniejsze
-            if (!Fx3D.project(fl.x, fl.y, fl.z)) continue;
+        int W = Fx3D.screenW(), H = Fx3D.screenH();
+        double focal = Fx3D.screenFocal();
+
+        for (int i = floaters.size() - 1; i >= 0; i--) {
+            FL fl = floaters.get(i);
+            if (!paused) fl.age += dt; // w pauzie napisy stoją
+            double dx = fl.x - Fx3D.camX(), dy = fl.y - Fx3D.camY(), dz = fl.z - Fx3D.camZ();
+            if (fl.age >= fl.life || dx * dx + dy * dy + dz * dz > sq(fl.refDist * 3 + 8)) floaters.remove(i); // też po teleportacji
+        }
+        int n = floaters.size();
+        for (int i = 0; i < n; i++) {
+            FL fl = floaters.get(i);
+            if (fl.colored == null || !Fx3D.projectFree(fl.x, fl.y, fl.z)) continue;
             double depth = Fx3D.lastDepth();
-            float sc = (float) Math.max(0.25, Math.min(12.0, size * fl.refDist / depth));
-            sc = Math.round(sc * 16f) / 16f;                 // kwantyzacja: mniej migotania liter
-            float px = Math.round(Fx3D.lastX() * 4.0) / 4f, py = Math.round(Fx3D.lastY() * 4.0) / 4f;
-            int w = f.width(fl.text);
+            double alpha = Math.min(1.0, Math.min(fl.age / 0.35, (fl.life - fl.age) / 0.7));
+            alpha *= 0.45 + 0.55 * (i + 1) / (double) n;      // starsze linie są ciemniejsze
+            alpha *= Math.max(0, Math.min(1, (depth - 1.0) / 2.0)); // zanika tuż przed kamerą
+            if (alpha < 0.04) continue;
+            float sc = (float) (size * focal * fl.refDist / (REF_FOCAL * depth));
+            sc = (float) Math.min(sc, 0.9 * W / Math.max(1, fl.maxWidth));
+            float px = (float) Fx3D.lastX(), py = (float) Fx3D.lastY();
+            float halfW = fl.maxWidth * sc / 2f, halfH = fl.rows.length * 5 * sc + 2;
+            if (px + halfW < 0 || px - halfW > W || py + halfH < 0 || py - halfH > H) continue;
             g.pose().pushMatrix();
             g.pose().translate(px, py);
             g.pose().scale(sc, sc);
-            if (glow) {
-                int gc = argb(glowC, alpha * rank * 0.35);
-                g.drawString(f, fl.text, -w / 2 - 1, -4, gc, false);
-                g.drawString(f, fl.text, -w / 2 + 1, -4, gc, false);
-                g.drawString(f, fl.text, -w / 2, -5, gc, false);
-                g.drawString(f, fl.text, -w / 2, -3, gc, false);
+            int top = -fl.rows.length * 5 + 1;
+            for (int row = 0; row < fl.rows.length; row++) {
+                int x = -fl.widths[row] / 2, y = top + row * 10;
+                if (glow && alpha > 0.2) {
+                    int gc = argb(glowColor, alpha * 0.28);
+                    g.drawString(f, fl.rows[row], x - 1, y, gc, false);
+                    g.drawString(f, fl.rows[row], x + 1, y, gc, false);
+                    g.drawString(f, fl.rows[row], x, y - 1, gc, false);
+                    g.drawString(f, fl.rows[row], x, y + 1, gc, false);
+                }
+                g.drawString(f, fl.colored[row], x, y, argb(0xFFFFFF, alpha), true);
             }
-            if (fill == 0) g.drawString(f, fl.text, -w / 2, -4, argb(cA, alpha * rank), true);
-            else g.drawString(f, gradient(fl.text, cA, cB, shift), -w / 2, -4, argb(0xFFFFFF, alpha * rank), true);
             g.pose().popMatrix();
         }
     }
+
+    private static double sq(double v) { return v * v; }
+
+    // ───────── tryb ekranowy i karta ─────────
+    private static String screenKey = "";
+    private static final String[] screenRows = {"", "", ""};
 
     /** Karta „now playing” + (w trybie Ekran) bieżące linijki; rysowana w zeskalowanym przebiegu HUD. */
     public static void hud(GuiGraphics g, Minecraft mc, int W, int H) {
         Module m = Modules.LYRICS;
         Font f = mc.font;
-        MediaWatcher.Info in = MediaWatcher.get();
-        double pos = in == null ? 0 : in.position() + m.n("offset").value / 1000.0;
+        MediaWatcher.Info in = Music.info;
 
-        if (m.m("mode").index == 1 && in != null && lines != null && lines.length > 0 && in.playing) {
-            int idx = idxFor(pos);
-            int base = H - 78;
-            for (int d = -1; d <= 1; d++) {
-                int k = idx + d;
-                if (k < 0 || k >= lines.length || lines[k].text.isEmpty()) continue;
-                boolean cur = d == 0;
-                int c = cur ? (0xFF000000 | Palette.rgb(m.m("color").index, Palette.phase())) : Theme.a(0xFFFFFF, 110);
-                boolean grad = cur && m.m("fill").index > 0;
-                String s = lines[k].text;
-                float sc = (float) (cur ? 1.6 * m.n("size").value : 1.0);
-                g.pose().pushMatrix();
-                g.pose().translate(W / 2f, base + d * 16);
-                g.pose().scale(sc, sc);
-                if (grad) g.drawString(f, gradient(s, Palette.rgb(m.m("color").index, Palette.phase()), Palette.rgb(m.m("color2").index, Palette.phase()), m.m("fill").index == 2 ? (System.currentTimeMillis() % 3000L) / 3000.0 : 0.0), -f.width(s) / 2, -4, 0xFFFFFFFF, true);
-                else g.drawString(f, s, -f.width(s) / 2, -4, c, true);
-                g.pose().popMatrix();
+        if (m.m("mode").index == 1 && in != null && Music.lines != null && in.playing) {
+            float scale = (float) (1.6 * m.n("size").value);
+            int curWidth = (int) (W * 0.7f / scale), sideWidth = (int) (W * 0.7f);
+            String key = Music.key + Music.index + ":" + W + ":" + scale;
+            if (!key.equals(screenKey)) {
+                screenKey = key;
+                for (int d = -1; d <= 1; d++) {
+                    int k = Music.index + d;
+                    String s = k >= 0 && k < Music.lines.length ? Music.lines[k].text : "";
+                    screenRows[d + 1] = Draw.ellipsize(f, s, d == 0 ? curWidth : sideWidth);
+                }
             }
+            float p = Math.min(1f, (System.currentTimeMillis() - Music.lineChanged) / 250f);
+            float slide = (1f - p * p * (3f - 2f * p)) * 8f;
+            int base = H - 78;
+            int gap = Math.round(5 * scale) + 9;
+            Draw.str(g, f, screenRows[0], W / 2 - f.width(screenRows[0]) / 2, Math.round(base - gap + slide), Theme.a(0xFFFFFF, 100), true);
+            Draw.str(g, f, screenRows[2], W / 2 - f.width(screenRows[2]) / 2, Math.round(base + gap - 8 + slide), Theme.a(0xFFFFFF, 100), true);
+            String cur = screenRows[1];
+            g.pose().pushMatrix();
+            g.pose().translate(W / 2f, base + slide);
+            g.pose().scale(scale, scale);
+            Draw.str(g, f, cur, -f.width(cur) / 2, -4, 0xFF000000 | Palette.rgb(m.m("color").index, Palette.phase()), true);
+            g.pose().popMatrix();
         }
 
         boolean card = m.b("card").value, dbg = m.b("debug").value;
         if (!card && !dbg) return;
         String l1 = in != null ? in.title : "3D Lyrics", l2 = in != null ? in.artist : MediaWatcher.status();
-        int w = Math.max(130, Math.max(f.width(l1), f.width(l2)) + 22), h = dbg ? 40 : 32;
+        int w = HudLayout.width("lyrics", Math.min(220, Math.max(130, Math.max(f.width(l1), f.width(l2)) + 22)));
+        int h = dbg ? 42 : 32;
         int x = W / 2 - w / 2, y = H - 150;
         HudLayout.bounds("lyrics", x, y, w, h);
         Draw.panel(g, x, y, w, h);
-        g.drawString(f, l1, x + 10, y + 5, Theme.TEXT, true);
-        g.drawString(f, l2, x + 10, y + 15, Theme.TEXT_DIM, false);
-        if (in != null && in.end > 0) Draw.bar(g, x + 10, y + 26, w - 20, 2, (float) (in.position() / in.end), Theme.accent());
+        Draw.str(g, f, Draw.ellipsize(f, l1, w - 20), x + 10, y + 5, Theme.TEXT, true);
+        Draw.str(g, f, Draw.ellipsize(f, l2, w - 20), x + 10, y + 15, Theme.TEXT_DIM, false);
+        if (in != null && in.end > 0) Draw.bar(g, x + 10, y + 26, w - 20, 2, (float) (Music.position / in.end), Theme.accent());
         if (dbg) {
             String st = in == null ? MediaWatcher.status() : LyricsProvider.state(in.key());
-            g.drawString(f, st, x + 10, y + 30, Theme.accentDim(), false);
+            Draw.str(g, f, Draw.ellipsize(f, st, w - 20), x + 10, y + 31, Theme.accentDim(), false);
         }
     }
 }
