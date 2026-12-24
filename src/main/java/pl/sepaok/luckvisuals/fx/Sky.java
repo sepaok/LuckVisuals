@@ -24,7 +24,6 @@ public final class Sky {
 
     private static boolean active;
     private static int top, horizon;
-    private static boolean degrees;
 
     private static int scale(int rgb, double k) {
         int r = (int) Math.min(255, ((rgb >> 16) & 255) * k), g = (int) Math.min(255, ((rgb >> 8) & 255) * k), b = (int) Math.min(255, (rgb & 255) * k);
@@ -42,9 +41,7 @@ public final class Sky {
             top = scale(Palette.rgb(m.m("color").index, Palette.phase()), m.n("brightness").value);
             horizon = Palette.rgb(m.m("color2").index, Palette.phase());
         }
-        // w tej wersji kąty są w radianach; jeśli jednak przyjdą w stopniach, dopasowujemy się
-        if (Math.abs(state.sunAngle) > 7f) degrees = true;
-        float unit = degrees ? 1f : (float) (Math.PI / 180.0);
+        float unit = (float) (Math.PI / 180.0); // gra trzyma kąty nieba w radianach
         float sun;
         float stars;
         int glowAlpha;
