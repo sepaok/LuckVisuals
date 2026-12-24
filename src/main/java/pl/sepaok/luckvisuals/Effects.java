@@ -246,7 +246,7 @@ public final class Effects {
                 int layers = jc.n("layers").i();
                 for (int l = 0; l < layers; l++) {
                     rings.add(new Ring(p.getX(), p.getY() + 0.05 + l * 0.12, p.getZ(), jc.n("radius").value * (1 - l * 0.25),
-                            jc.n("duration").i() + l * 2, jc.n("points").i(), 0, Palette.rgb(jc.m("color").index, phase)));
+                            jc.n("duration").i() + l * 2, jc.n("points").i(), Palette.rgb(jc.m("color").index, phase)));
                 }
             }
             if (Modules.JUMP_SEAL.on()) pl.sepaok.luckvisuals.fx.Seal.spawn(p.getX(), p.getY(), p.getZ());
