@@ -2,6 +2,6 @@
   "required": true,
   "package": "pl.sepaok.luckvisuals.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SkyRendererMixin", "FogRendererMixin"],
+  "client": ["SkyRendererMixin", "FogRendererMixin", "GameRendererMixin"],
   "injectors": { "defaultRequire": 0 }
 }

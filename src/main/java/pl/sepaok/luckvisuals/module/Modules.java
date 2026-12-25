@@ -268,6 +268,10 @@ public final class Modules {
     public static final Module KILL_STREAK = m("kill_streak", "Kill Streak", Category.COMBAT, "Baner z serią zabójstw bez śmierci.", true)
             .num("from", "Od ilu", 2, 1, 5, 1).num("size", "Rozmiar", 1.8, 1.0, 3.0, 0.1).color("color", "Kolor", 4);
 
+    public static final Module VIBRANCE = m("vibrance", "Vibrance & Saturation", Category.AMBIENCE, "Żywsze kolory świata (shader w stylu ReShade). HUD i napisy zostają bez zmian.", false)
+            .num("vibrance", "Vibrance", 1.0, 0.0, 2.0, 0.05).num("saturation", "Saturation", 1.0, 0.0, 2.0, 0.05)
+            .bool("protect", "Chroń skórę i światła", true);
+
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP, PLAYER_ESP, HITBOXES, HIT_WAVE,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, TARGET_HEALTH, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
@@ -276,7 +280,7 @@ public final class Modules {
             ZOOM, AUTO_SPRINT, CAMERA_TWEAKS, SLASH,
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
-            HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK);
+            HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,
