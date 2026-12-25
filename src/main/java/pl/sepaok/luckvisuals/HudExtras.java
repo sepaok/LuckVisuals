@@ -59,11 +59,11 @@ public final class HudExtras {
 
     private static void key(GuiGraphics g, Font f, int x, int y, int w, int h, String s, float a) {
         int r = Math.min(Style.radius(), 4);
-        int fill = Theme.mix(0xE0090F0B, 0xE0000000 | Theme.accentRgb(), a * 0.65f);
+        int fill = Theme.mix(Theme.ui(0xE0090F0B, 0.03f), 0xE0000000 | Theme.accentRgb(), a * 0.65f);
         Draw.rrect(g, x, y, w, h, r, fill);
         Draw.outline(g, x, y, w, h, r, Theme.a(Theme.accentRgb(), (int) (0x55 + 0xAA * a)));
-        if (h >= 12) Draw.centered(g, f, s, x + w / 2, y + (h - 8) / 2, Theme.mix(Theme.TEXT_DIM, 0xFF04100A, a), false);
-        else Draw.fill(g, x + w / 2 - 8, y + h / 2 - 1, x + w / 2 + 8, y + h / 2 + 1, Theme.mix(Theme.TEXT_DIM, 0xFF04100A, a));
+        if (h >= 12) Draw.centered(g, f, s, x + w / 2, y + (h - 8) / 2, Theme.mix(Theme.TEXT_DIM, Theme.onAccent(), a), false);
+        else Draw.fill(g, x + w / 2 - 8, y + h / 2 - 1, x + w / 2 + 8, y + h / 2 + 1, Theme.mix(Theme.TEXT_DIM, Theme.onAccent(), a));
     }
 
     // ───────── Armor HUD ─────────
@@ -125,13 +125,13 @@ public final class HudExtras {
             int a = (int) (60 + 195 * fade);
             if (idx % 45 == 0) {
                 String s = dirs[idx / 45];
-                int c = idx == 0 ? Theme.a(Theme.RED, a) : Theme.a(0xE6F8EC, a);
+                int c = idx == 0 ? Theme.a(Theme.RED, a) : Theme.a(Theme.TEXT, a);
                 Draw.str(g, f, s, px - f.width(s) / 2, y + 5, c, false);
             } else if (idx % 15 == 0) {
                 Draw.fill(g, px, y + 8, px + 1, y + 12, Theme.a(Theme.accentRgb(), a));
                 if (m.b("degrees").value && idx % 30 == 0) {
                     String s = String.valueOf(idx);
-                    Draw.str(g, f, s, px - f.width(s) / 2, y + 11, Theme.a(0x86A894, a), false);
+                    Draw.str(g, f, s, px - f.width(s) / 2, y + 11, Theme.a(Theme.TEXT_DIM, a), false);
                 }
             } else Draw.fill(g, px, y + 9, px + 1, y + 11, Theme.a(Theme.accentRgb(), a / 2));
         }
@@ -164,7 +164,7 @@ public final class HudExtras {
             int w = f.width(m.name) + 10;
             int x = right ? W - w - 4 : 4;
             int c = rainbow ? (0xFF000000 | Palette.rgb(15, Palette.phase() + i * 0.06)) : Theme.accent();
-            if (bg) Draw.rrect(g, x, y, w, rowH - 1, 2, 0xB0070C09);
+            if (bg) Draw.rrect(g, x, y, w, rowH - 1, 2, Theme.ui(0xB0070C09, 0f));
             if (bar) Draw.fill(g, right ? x + w - 2 : x, y, right ? x + w : x + 2, y + rowH - 1, c);
             Draw.str(g, f, m.name, right ? x + 3 : x + 5, y + 2, c, true);
             y += rowH; i++;

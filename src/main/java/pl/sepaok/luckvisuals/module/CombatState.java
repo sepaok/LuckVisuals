@@ -23,6 +23,7 @@ public final class CombatState {
         lastHitMs = now;
         target = e;
         killHandled = false;
+        pl.sepaok.luckvisuals.HudNew.hit();
     }
 
     public static int combo() {
@@ -52,7 +53,7 @@ public final class CombatState {
     public static LivingEntity pollKill() {
         if (target == null || killHandled) return null;
         if (System.currentTimeMillis() - lastHitMs > targetMs()) { killHandled = true; return null; }
-        if (target.isDeadOrDying() || target.isRemoved()) { killHandled = true; return target; }
+        if (target.isDeadOrDying() || target.isRemoved()) { killHandled = true; pl.sepaok.luckvisuals.HudNew.kill(); return target; }
         return null;
     }
 

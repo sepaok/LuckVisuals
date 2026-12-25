@@ -42,7 +42,7 @@ public final class HudMore {
             Draw.bar(g, x + 10, yy, w - 20, 4, foodAnim / 20f, 0xFFE0A63A);
             yy += 8;
             int armor = p.getArmorValue();
-            if (armor > 0 && m.b("armor").value) Draw.str(g, f, "⛨" + armor, x + w - 10 - f.width("⛨" + armor), yy - 12, Theme.TEXT_DIM, false);
+            if (armor > 0 && m.b("armor").value) Draw.str(g, f, "⛨" + armor, x + w - 10 - f.width("⛨" + armor), yy - 12, Theme.custom() ? Theme.icon() : Theme.TEXT_DIM, false);
         }
         if (m.b("xp").value) {
             Draw.bar(g, x + 10, yy + 1, w - 20, 3, p.experienceProgress, 0xFF7CFFB0);
@@ -168,8 +168,8 @@ public final class HudMore {
         g.pose().scale(sc, sc);
         float frac = Math.max(0f, Math.min(1f, t.getHealth() / Math.max(1f, t.getMaxHealth())));
         int hc = frac > 0.5f ? Theme.accent() : (frac > 0.25f ? Theme.YELLOW : Theme.RED);
-        Draw.rrect(g, -w / 2, -h, w, h, 4, 0xC0070C09);
-        Draw.outline(g, -w / 2, -h, w, h, 4, Theme.accentSoft(0x66));
+        Draw.rrect(g, -w / 2, -h, w, h, 4, Theme.ui(0xC0070C09, 0f));
+        Draw.outline(g, -w / 2, -h, w, h, 4, Theme.borderSoft(0x66));
         Draw.bar(g, -w / 2 + 4, -h + 8, w - 8, 3, frac, hc);
         Font f = mc.font;
         String s = m.b("name").value ? t.getName().getString() : "";

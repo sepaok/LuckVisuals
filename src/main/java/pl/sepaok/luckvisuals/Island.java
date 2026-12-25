@@ -29,7 +29,7 @@ public final class Island {
     private static Object effectsOwner;
     private static int mode = -1;
     private static long modeChanged, pausedSince;
-    private static String shownTrack = "", shownLine = "", title = "", artist = "", sub1 = "", sub2 = "", old1 = "", old2 = "";
+    private static String shownTrack = "", shownLine = "", title = "", artist = "", sub1 = "", sub2 = "";
     private static int shownWidth;
 
     public static void push(String t, long ms) {
@@ -90,13 +90,13 @@ public final class Island {
         int r = Math.min(h / 2, 12);
         Draw.shadow(g, x, y, w, h, r);
         if (Style.glow()) Draw.rrect(g, x - 2, y - 2, w + 4, h + 4, r + 2, Theme.accentSoft(0x16));
-        Draw.rrect(g, x, y, w, h, r, 0xEC000000 | Theme.panelRgb);
+        Draw.rrect(g, x, y, w, h, r, 0xEC000000 | Theme.bgRgb());
         if (Style.glow()) Draw.gradient(g, x + r, y + 1, x + w - r, y + h / 2, 0x14FFFFFF, 0x00FFFFFF);
-        Draw.outline(g, x, y, w, h, r, Theme.accentSoft(0x55));
+        Draw.outline(g, x, y, w, h, r, Theme.borderSoft(0x55));
 
         float base = Theme.alpha;
         float in = Math.min(1f, (now - modeChanged) / 200f);
-        Theme.alpha = base * in;
+        Theme.alpha = mode == 3 ? base : base * in;
         g.enableScissor(x + 2, y, x + w - 2, y + h); // nic nie wystaje podczas zmiany rozmiaru
         if (mode == 1) {
             Draw.centered(g, f, Draw.ellipsize(f, text, Math.max(0, w - 16)), cx, y + (h - 8) / 2, Theme.accent(), false);
@@ -110,7 +110,7 @@ public final class Island {
         } else if (mode == 3 && Music.info != null) {
             music(g, f, x, y, w, h, now, base * in);
         } else if (mode == 0) {
-            for (int i = -1; i <= 1; i++) Draw.rrect(g, cx + i * 7 - 2, y + h / 2 - 1, 4, 3, 1, Theme.accentDim());
+            for (int i = -1; i <= 1; i++) Draw.rrect(g, cx + i * 7 - 2, y + h / 2 - 1, 4, 3, 1, Theme.custom() ? Theme.icon() : Theme.accentDim());
         }
         g.disableScissor();
         Theme.alpha = base;
@@ -126,8 +126,6 @@ public final class Island {
         String line = Modules.ISLAND.b("music_lyrics").value ? Music.line() : "";
         boolean newTrack = !Music.key.equals(shownTrack);
         if (!newTrack && line.equals(shownLine) && width == shownWidth) return;
-        old1 = newTrack ? "" : sub1;
-        old2 = newTrack ? "" : sub2;
         shownTrack = Music.key;
         shownLine = line;
         shownWidth = width;
@@ -147,8 +145,6 @@ public final class Island {
 
     private static void music(GuiGraphics g, Font f, int x, int y, int w, int h, long now, float base) {
         boolean cover = Modules.ISLAND.b("cover").value;
-        float track = Math.min(1f, (now - Music.trackChanged) / 300f);
-        Theme.alpha = base * track;
         int tx = x + (cover ? 38 : 12);
         if (cover) {
             int cy = y + (h - 26) / 2;
@@ -157,27 +153,15 @@ public final class Island {
                 g.blit(RenderPipelines.GUI_TEXTURED, art, x + 6, cy, 0f, 0f, 26, 26, Cover.SIZE, Cover.SIZE, Cover.SIZE, Cover.SIZE, Draw.faded(0xFFFFFFFF));
             } else { // zastępcza nutka
                 Draw.rrect(g, x + 6, cy, 26, 26, 6, Theme.accentSoft(0x2A));
-                Draw.fill(g, x + 21, cy + 6, x + 23, cy + 18, Theme.accent());
-                Draw.fill(g, x + 23, cy + 6, x + 26, cy + 9, Theme.accent());
-                Draw.rrect(g, x + 15, cy + 16, 8, 6, 3, Theme.accent());
+                Draw.fill(g, x + 21, cy + 6, x + 23, cy + 18, Theme.icon());
+                Draw.fill(g, x + 23, cy + 6, x + 26, cy + 9, Theme.icon());
+                Draw.rrect(g, x + 15, cy + 16, 8, 6, 3, Theme.icon());
             }
         }
         Draw.str(g, f, title, tx, y + 5, Theme.TEXT, false);
-        float p = Math.min(1f, (now - Music.lineChanged) / 220f);
-        float e = p * p * (3f - 2f * p);
         int color = Music.line().isBlank() || !Modules.ISLAND.b("music_lyrics").value ? Theme.TEXT_DIM : Theme.accent();
-        float a = Theme.alpha;
-        if (p < 1f && !old1.isEmpty()) { // poprzednia linia zanika, nowa wsuwa się od dołu
-            Theme.alpha = a * Math.max(0f, 1f - e * 2f);
-            int off = Math.round(-e * 6f);
-            Draw.str(g, f, old1, tx, y + 17 + off, color, false);
-            if (!old2.isEmpty() && h >= 42) Draw.str(g, f, old2, tx, y + 27 + off, color, false);
-        }
-        Theme.alpha = a * e;
-        int off = Math.round((1f - e) * 6f);
-        Draw.str(g, f, sub1, tx, y + 17 + off, color, false);
-        if (!sub2.isEmpty()) Draw.str(g, f, sub2, tx, y + 27 + off, color, false);
-        Theme.alpha = a;
+        Draw.str(g, f, sub1, tx, y + 17, color, false);
+        if (!sub2.isEmpty()) Draw.str(g, f, sub2, tx, y + 27, color, false);
         if (Music.info.end > 0) {
             int bw = x + w - 10 - tx;
             float frac = (float) Math.max(0, Math.min(1, Music.position / Music.info.end));

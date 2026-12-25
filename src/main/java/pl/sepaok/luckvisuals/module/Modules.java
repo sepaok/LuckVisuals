@@ -222,7 +222,7 @@ public final class Modules {
             .num("offset", "Korekta czasu [ms]", 0, -2000, 2000, 50)
             .mode("fill", "Kolor tekstu", 1, "Jeden kolor", "Gradient", "Gradient animowany")
             .color("color", "Kolor (początek)", 3).color("color2", "Kolor (koniec)", 0)
-            .bool("glow", "Poświata", true).color("color3", "Kolor poświaty", 0)
+            .bool("outline", "Ciemny obrys", true)
             .bool("follow", "Podąża za tobą", true)
             .bool("card", "Karta utworu", true).bool("debug", "Status (diagnostyka)", false)
             .bool("online", "Pobieraj teksty z LRCLIB", true);
@@ -258,6 +258,16 @@ public final class Modules {
             .num("intensity", "Przyciemnienie", 0.6, 0.0, 1.0, 0.05).num("band", "Wysokość pasa", 46, 30, 90, 2)
             .bool("coords", "Pokaż koordynaty", true);
 
+    public static final Module HUD_COLORS = m("hud_colors", "HUD Colors", Category.CLIENT, "Jeden zestaw kolorów dla całego HUD i menu. Wyłącz, aby wrócić do palet.", false)
+            .rgb("accent", "Akcent", 0x39E07A).rgb("background", "Tło", 0x070C09).rgb("border", "Ramki", 0x2FBF5F)
+            .rgb("icons", "Ikony", 0x5CF0C0).rgb("text", "Tekst", 0xE6F8EC);
+    public static final Module CPS = m("cps", "CPS Counter", Category.HUD, "Kliknięcia na sekundę, lewy i prawy przycisk.", false)
+            .bool("right", "Prawy przycisk", true);
+    public static final Module SESSION = m("session", "Session Stats", Category.HUD, "Czas gry, trafienia, zabójstwa, śmierci i K/D od uruchomienia.", false);
+    public static final Module SPEED_GRAPH = m("speed_graph", "Speed Graph", Category.HUD, "Wykres prędkości z ostatnich 6 sekund.", false);
+    public static final Module KILL_STREAK = m("kill_streak", "Kill Streak", Category.COMBAT, "Baner z serią zabójstw bez śmierci.", true)
+            .num("from", "Od ilu", 2, 1, 5, 1).num("size", "Rozmiar", 1.8, 1.0, 3.0, 0.1).color("color", "Kolor", 4);
+
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP, PLAYER_ESP, HITBOXES, HIT_WAVE,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, TARGET_HEALTH, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
@@ -266,11 +276,12 @@ public final class Modules {
             ZOOM, AUTO_SPRINT, CAMERA_TWEAKS, SLASH,
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
-            HIT_SOUND, CLICK_GUI, PERFORMANCE, DEATH);
+            HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,
-                COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, LYRICS})
+                COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, LYRICS,
+                CPS, SESSION, SPEED_GRAPH})
             m.mode("palette", "Paleta", 0, pl.sepaok.luckvisuals.Skin.NAMES);
     }
 }

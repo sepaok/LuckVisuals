@@ -116,8 +116,6 @@ public final class Lyrics {
         return out;
     }
 
-    private static int argb(int rgb, double alpha) { return (Math.max(0, Math.min(255, (int) (alpha * 255))) << 24) | (rgb & 0xFFFFFF); }
-
     private static void recolor(Module m, long now) {
         int fill = m.m("fill").index;
         // animowany gradient i palety zmienne w czasie: odświeżanie 20 razy na sekundę
@@ -161,8 +159,8 @@ public final class Lyrics {
 
         long now = System.currentTimeMillis();
         recolor(m, now);
-        boolean glow = m.b("glow").value;
-        int glowColor = Palette.rgb(m.m("color3").index, Palette.phase());
+        boolean outline = m.b("outline").value;
+        float gui = (float) mc.getWindow().getGuiScale(); // do przyciągania tekstu do pikseli ekranu
         double size = m.n("size").value;
         int W = Fx3D.screenW(), H = Fx3D.screenH();
         double focal = Fx3D.screenFocal();
@@ -184,13 +182,12 @@ public final class Lyrics {
             FL fl = floaters.get(i);
             if (fl.colored == null || !Fx3D.projectFree(fl.x, fl.y, fl.z)) continue;
             double depth = Fx3D.lastDepth();
-            double alpha = Math.min(1.0, Math.min(fl.age / 0.35, (fl.life - fl.age) / 0.7));
-            alpha *= 0.45 + 0.55 * (i + 1) / (double) n;      // starsze linie są ciemniejsze
-            alpha *= Math.max(0, Math.min(1, (depth - 1.0) / 2.0)); // zanika tuż przed kamerą
-            if (alpha < 0.04) continue;
+            if (depth < 1.0) continue;
             float sc = (float) (size * focal * fl.refDist / (REF_FOCAL * depth));
             sc = (float) Math.min(sc, 0.9 * W / Math.max(1, fl.maxWidth));
-            float px = (float) Fx3D.lastX(), py = (float) Fx3D.lastY();
+            // cała liczba pikseli ekranu na piksel czcionki i start w równym pikselu = ostre litery
+            sc = Math.max(1, Math.round(sc * gui)) / gui;
+            float px = Math.round((float) Fx3D.lastX() * gui) / gui, py = Math.round((float) Fx3D.lastY() * gui) / gui;
             float halfW = fl.maxWidth * sc / 2f, halfH = fl.rows.length * 5 * sc + 2;
             if (px + halfW < 0 || px - halfW > W || py + halfH < 0 || py - halfH > H) continue;
             g.pose().pushMatrix();
@@ -199,14 +196,13 @@ public final class Lyrics {
             int top = -fl.rows.length * 5 + 1;
             for (int row = 0; row < fl.rows.length; row++) {
                 int x = -fl.widths[row] / 2, y = top + row * 10;
-                if (glow && alpha > 0.2) {
-                    int gc = argb(glowColor, alpha * 0.28);
-                    g.drawString(f, fl.rows[row], x - 1, y, gc, false);
-                    g.drawString(f, fl.rows[row], x + 1, y, gc, false);
-                    g.drawString(f, fl.rows[row], x, y - 1, gc, false);
-                    g.drawString(f, fl.rows[row], x, y + 1, gc, false);
+                if (outline) {
+                    g.drawString(f, fl.rows[row], x - 1, y, 0xFF000000, false);
+                    g.drawString(f, fl.rows[row], x + 1, y, 0xFF000000, false);
+                    g.drawString(f, fl.rows[row], x, y - 1, 0xFF000000, false);
+                    g.drawString(f, fl.rows[row], x, y + 1, 0xFF000000, false);
                 }
-                g.drawString(f, fl.colored[row], x, y, argb(0xFFFFFF, alpha), true);
+                g.drawString(f, fl.colored[row], x, y, 0xFFFFFFFF, !outline);
             }
             g.pose().popMatrix();
         }
@@ -268,8 +264,8 @@ public final class Lyrics {
             float slide = (1f - p * p * (3f - 2f * p)) * 8f;
             int base = H - 78;
             int gap = Math.round(5 * scale) + 9;
-            Draw.str(g, f, screenRows[0], W / 2 - f.width(screenRows[0]) / 2, Math.round(base - gap + slide), Theme.a(0xFFFFFF, 100), true);
-            Draw.str(g, f, screenRows[2], W / 2 - f.width(screenRows[2]) / 2, Math.round(base + gap - 8 + slide), Theme.a(0xFFFFFF, 100), true);
+            Draw.str(g, f, screenRows[0], W / 2 - f.width(screenRows[0]) / 2, Math.round(base - gap + slide), 0xFFFFFFFF, true);
+            Draw.str(g, f, screenRows[2], W / 2 - f.width(screenRows[2]) / 2, Math.round(base + gap - 8 + slide), 0xFFFFFFFF, true);
             String cur = screenRows[1];
             g.pose().pushMatrix();
             g.pose().translate(W / 2f, base + slide);

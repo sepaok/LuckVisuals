@@ -51,6 +51,8 @@ public final class HudRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         Anim.tick();
+        Theme.refresh();
+        HudNew.frame(mc);
         float partial = delta.getGameTimeDeltaPartialTick(true);
         Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
         pl.sepaok.luckvisuals.fx.World3D.render(g, mc, partial);
@@ -88,6 +90,10 @@ public final class HudRenderer {
         if (HudLayout.begin(g, "modlist", Modules.MODULE_LIST.on())) { HudExtras.moduleList(g, mc, W, H); HudLayout.end(g); }
         if (HudLayout.begin(g, "info", Modules.INFO_HUD.on())) { HudExtras.info(g, mc, W, H); HudLayout.end(g); }
         if (HudLayout.begin(g, "health", Modules.HEALTH_HUD.on())) { HudMore.health(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "cps", Modules.CPS.on())) { HudNew.cps(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "session", Modules.SESSION.on())) { HudNew.session(g, mc, W, H); HudLayout.end(g); }
+        if (HudLayout.begin(g, "graph", Modules.SPEED_GRAPH.on())) { HudNew.graph(g, mc, W, H); HudLayout.end(g); }
+        if (Modules.KILL_STREAK.on()) HudNew.streak(g, mc, W);
         if (HudLayout.begin(g, "notify", Modules.NOTIFICATIONS.on())) { HudMore.notifications(g, mc, W, H); HudLayout.end(g); }
         if (Modules.HIT_MARKER.on()) hitMarker(g, W, H);
         if (Modules.COOLDOWN_RING.on()) cooldownRing(g, mc, W, H);
@@ -478,7 +484,7 @@ public final class HudRenderer {
         g.pose().translate(cx, cy);
         g.pose().scale(0.5f, 0.5f); // podwójna rozdzielczość = gładszy łuk
         for (int i = 0; i < ringCount; i += 4)
-            Draw.fill(g, ringSpans[i], ringSpans[i + 1], ringSpans[i + 2], ringSpans[i + 1] + 1, ringSpans[i + 3] == 1 ? lit : 0x55101810);
+            Draw.fill(g, ringSpans[i], ringSpans[i + 1], ringSpans[i + 2], ringSpans[i + 1] + 1, ringSpans[i + 3] == 1 ? lit : Theme.ui(0x55101810, 0.08f));
         g.pose().popMatrix();
     }
 

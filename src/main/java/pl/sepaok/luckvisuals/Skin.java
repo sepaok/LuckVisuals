@@ -17,7 +17,7 @@ public final class Skin {
 
     public static void use(Module m, String setting) {
         reset();
-        if (m == null) return;
+        if (m == null || Theme.custom()) return;
         int i = m.m(setting).index;
         if (i <= 0 || i >= COLORS.length) return;
         Theme.accentOverride = COLORS[i][0];
@@ -28,7 +28,7 @@ public final class Skin {
     public static void reset() {
         Theme.accentOverride = -1;
         Theme.panelRgb = 0x070C09;
-        Theme.TEXT_DIM = 0xFF93B5A1;
+        Theme.refresh();
     }
 
     public static Module moduleFor(String id) {
@@ -48,6 +48,9 @@ public final class Skin {
             case "health": return Modules.HEALTH_HUD;
             case "notify": return Modules.NOTIFICATIONS;
             case "lyrics": return Modules.LYRICS;
+            case "cps": return Modules.CPS;
+            case "session": return Modules.SESSION;
+            case "graph": return Modules.SPEED_GRAPH;
             default: return null;
         }
     }

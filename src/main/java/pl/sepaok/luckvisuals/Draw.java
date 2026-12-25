@@ -84,8 +84,8 @@ public final class Draw {
         int mode = Style.panelMode();
         if (Style.shadow() && mode != 2) shadow(g, x, y, w, h, r);
         int a = (int) (255 * Style.opacity());
-        int bg = Theme.panelRgb;
-        int border = Style.animBorder() ? (0xFF000000 | Palette.rgb(16, Palette.phase())) : Theme.accentSoft(0x48);
+        int bg = Theme.bgRgb();
+        int border = Style.animBorder() ? (0xFF000000 | Palette.rgb(16, Palette.phase())) : Theme.borderSoft(0x48);
         switch (mode) {
             case 1: rrect(g, x, y, w, h, r, 0xFF000000 | bg); break;
             case 2: rrect(g, x, y, w, h, r, ((a / 3) << 24) | bg); break;
@@ -99,7 +99,7 @@ public final class Draw {
             gradient(g, x + r, y + 1, x + w - r, y + Math.max(3, h / 2), 0x12FFFFFF, 0x00FFFFFF);
             fill(g, x + r, y + 1, x + w - r, y + 2, 0x14FFFFFF);
         }
-        if (Style.border() || mode >= 2) outline(g, x, y, w, h, r, mode == 3 ? Theme.accent() : border);
+        if (Style.border() || mode >= 2) outline(g, x, y, w, h, r, mode == 3 ? 0xFF000000 | Theme.borderRgb() : border);
         if (Style.bar()) rrect(g, x + 3, y + 5, 2, Math.max(2, h - 10), 1, Theme.accent());
     }
 
@@ -119,7 +119,7 @@ public final class Draw {
 
     public static void bar(GuiGraphics g, int x, int y, int w, int h, float frac, int color) {
         frac = Math.max(0f, Math.min(1f, frac));
-        pill(g, x, y, w, h, 0xFF0E1611, 0xFF1A281F);
+        pill(g, x, y, w, h, Theme.ui(0xFF0E1611, 0.05f), Theme.ui(0xFF1A281F, 0.12f));
         int fw = Math.round(w * frac);
         if (fw <= 0) return;
         fw = Math.min(w, Math.max(fw, h));

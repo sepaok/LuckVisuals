@@ -12,12 +12,39 @@ public final class Theme {
     static int panelRgb = 0x070C09;
     static float alpha = 1f;
 
-    public static int accentRgb() { return accentOverride >= 0 ? accentOverride : ACCENTS[Modules.CLICK_GUI.m("accent").index % ACCENTS.length]; }
+    // ── własne kolory HUD (moduł HUD Colors) ──
+    public static boolean custom() { return Modules.HUD_COLORS.on(); }
+    private static int own(String id) { return ((pl.sepaok.luckvisuals.setting.ColorSetting) Modules.HUD_COLORS.c(id)).rgb(); }
+    public static int bgRgb() { return custom() ? own("background") : panelRgb; }
+    public static int borderRgb() { return custom() ? own("border") : accentRgb(); }
+    public static int borderSoft(int def) { return ((custom() ? 0xD0 : def) << 24) | borderRgb(); }
+    public static int icon() { return 0xFF000000 | (custom() ? own("icons") : accentRgb()); }
+    /** Ciemne tło elementu: bez własnych kolorów zostaje oryginał, z nimi tło rozjaśnione o „lift” w stronę tekstu. */
+    public static int ui(int def, float lift) {
+        return custom() ? (def & 0xFF000000) | (mix(0xFF000000 | own("background"), 0xFF000000 | own("text"), lift) & 0xFFFFFF) : def;
+    }
+    /** Kolor napisu leżącego na akcencie. */
+    public static int onAccent() {
+        if (!custom()) return 0xFF04100A;
+        int c = accentRgb();
+        return ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10 > 130 ? 0xFF050505 : 0xFFFFFFFF;
+    }
+    public static void refresh() {
+        if (custom()) {
+            TEXT = 0xFF000000 | own("text");
+            TEXT_DIM = mix(TEXT, 0xFF000000 | own("background"), 0.3f);
+        } else {
+            TEXT = 0xFFE6F8EC;
+            TEXT_DIM = 0xFF93B5A1;
+        }
+    }
+
+    public static int accentRgb() { if (custom()) return own("accent"); return accentOverride >= 0 ? accentOverride : ACCENTS[Modules.CLICK_GUI.m("accent").index % ACCENTS.length]; }
     public static int accent() { return 0xFF000000 | accentRgb(); }
     public static int accentDim() { return mix(accent(), 0xFF050807, 0.55f); }
     public static int accentSoft(int alpha) { return (alpha << 24) | accentRgb(); }
 
-    public static final int TEXT     = 0xFFE6F8EC;
+    public static int TEXT     = 0xFFE6F8EC;
     public static int TEXT_DIM = 0xFF93B5A1;
     public static final int BG       = 0xFF070C09;
     public static final int PANEL    = 0xF0090F0B;

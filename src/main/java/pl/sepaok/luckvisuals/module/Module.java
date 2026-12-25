@@ -23,6 +23,9 @@ public class Module {
     }
     public Module mode(String id, String name, int def, String... opts) { settings.add(new ModeSetting(id, name, def, opts)); return this; }
 
+    public Module rgb(String id, String name, int def) { settings.add(new ColorSetting(id, name, def)); return this; }
+    public ColorSetting c(String id) { return (ColorSetting) find(id); }
+
     public boolean on() { return noToggle || enabled; }
     public Module always() { noToggle = true; return this; }
     public Module color(String id, String name, int def) { return mode(id, name, def, pl.sepaok.luckvisuals.Palette.NAMES); }

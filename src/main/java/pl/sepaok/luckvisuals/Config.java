@@ -23,6 +23,7 @@ public final class Config {
                     if (s instanceof BoolSetting b) o.addProperty(s.id, b.value);
                     else if (s instanceof NumSetting n) o.addProperty(s.id, n.value);
                     else if (s instanceof ModeSetting md) o.addProperty(s.id, md.index);
+                    else if (s instanceof ColorSetting cs) { JsonArray c = new JsonArray(); for (float v : cs.hsv) c.add(v); o.add(s.id, c); }
                 }
                 root.add(m.id, o);
             }
@@ -54,6 +55,7 @@ public final class Config {
                     if (s instanceof BoolSetting b) b.value = o.get(s.id).getAsBoolean();
                     else if (s instanceof NumSetting n) n.set(o.get(s.id).getAsDouble());
                     else if (s instanceof ModeSetting md) md.index = Math.floorMod(o.get(s.id).getAsInt(), md.options.length);
+                    else if (s instanceof ColorSetting cs) { JsonArray c = o.getAsJsonArray(s.id); for (int i = 0; i < 3; i++) cs.hsv[i] = c.get(i).getAsFloat(); }
                 }
             }
         } catch (Exception ignored) {}

@@ -21,7 +21,7 @@ import java.util.*;
 public class DeckScreen extends Screen {
     private static final int M = 26, GAP = 10, GRID_TOP = 74, DOCK_H = 40, DRAWER_W = 300, CARD_H = 84;
 
-    private enum K { TOGGLE, FAV, OPEN, CLOSE, BOOL, SLIDER, MODE, CAT, FILTER, HUD, DRAWER_TOGGLE }
+    private enum K { TOGGLE, FAV, OPEN, CLOSE, BOOL, SLIDER, MODE, CAT, FILTER, HUD, DRAWER_TOGGLE, COLOR }
     private record Hit(int x, int y, int w, int h, K k, Module m, Setting s, int idx) {}
 
     private static Category lastCat = Category.COMBAT;
@@ -36,6 +36,8 @@ public class DeckScreen extends Screen {
     private int fil = lastFilter;              // 0 wszystkie, 1 włączone, 2 ulubione
     private float scroll, scrollTarget, dScroll, dScrollTarget;
     private NumSetting dragging;
+    private ColorSetting dragColor;
+    private int dragChannel;
     private int dragX, dragW;
     private int clipT = 0, clipB = Integer.MAX_VALUE;
     private int gridBottom, dockY;
@@ -105,9 +107,9 @@ public class DeckScreen extends Screen {
     }
 
     private void switchDraw(GuiGraphics g, int x, int y, float on) {
-        Draw.rrect(g, x, y, 30, 14, 7, Theme.mix(0xFF1B2620, Theme.accent(), on));
+        Draw.rrect(g, x, y, 30, 14, 7, Theme.mix(Theme.ui(0xFF1B2620, 0.12f), Theme.accent(), on));
         int kx = x + 2 + Math.round(on * 16);
-        Draw.rrect(g, kx, y + 2, 10, 10, 5, Theme.mix(0xFFB8C8BE, 0xFF04100A, on));
+        Draw.rrect(g, kx, y + 2, 10, 10, 5, Theme.mix(0xFFB8C8BE, Theme.onAccent(), on));
     }
 
     private static final String[] ICON = {"E", "H", "C", "W", "A", "S", "♪", "⚙"};
@@ -116,6 +118,8 @@ public class DeckScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt); // tło (rozmycie); widżety z addWidget nie są rysowane automatycznie
+        Theme.refresh();
+        if (dragColor != null) dragColor.hsv[dragChannel] = (float) Math.max(0, Math.min(1, (mx - dragX) / (double) Math.max(1, dragW)));
         hits.clear();
         clipT = 0; clipB = Integer.MAX_VALUE;
         float open = anim("open", 1f, 0.2f);
@@ -136,7 +140,7 @@ public class DeckScreen extends Screen {
         dock(g, mx, my);
 
         String credit = "Created by sepa_ok";
-        g.drawString(font, credit, width - M - font.width(credit), height - 12, Theme.a(0x86A894, 130), false);
+        g.drawString(font, credit, width - M - font.width(credit), height - 12, Theme.a(Theme.TEXT_DIM, 130), false);
     }
 
     private void topBar(GuiGraphics g, int mx, int my) {
@@ -151,7 +155,7 @@ public class DeckScreen extends Screen {
 
         // pole wyszukiwania
         int sx = width / 2 - 110, sw = 220;
-        Draw.rrect(g, sx, 22, sw, 22, 11, 0xE6090F0B);
+        Draw.rrect(g, sx, 22, sw, 22, 11, Theme.ui(0xE6090F0B, 0.03f));
         Draw.outline(g, sx, 22, sw, 22, 11, search.isFocused() ? Theme.accent() : Theme.accentSoft(0x55));
         search.setX(sx + 12); search.setY(26);
         search.render(g, mx, my, 0);
@@ -164,7 +168,7 @@ public class DeckScreen extends Screen {
             x -= w;
             boolean h = hov(mx, my, x, 22, w, 22), sel = fil == i && filter.isEmpty();
             float a = anim("chip" + i, sel ? 1f : (h ? 0.4f : 0f), 0.25f);
-            Draw.rrect(g, x, 22, w, 22, 11, Theme.mix(0xE6090F0B, Theme.a(Theme.accentRgb(), 0x55), a));
+            Draw.rrect(g, x, 22, w, 22, 11, Theme.mix(Theme.ui(0xE6090F0B, 0.03f), Theme.a(Theme.accentRgb(), 0x55), a));
             Draw.outline(g, x, 22, w, 22, 11, Theme.mix(Theme.accentSoft(0x44), Theme.accent(), a));
             Draw.centered(g, font, chips[i], x + w / 2, 30, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, a), false);
             hit(x, 22, w, 22, K.FILTER, null, null, i);
@@ -175,7 +179,7 @@ public class DeckScreen extends Screen {
         x -= hw;
         boolean hh = hov(mx, my, x, 22, hw, 22);
         float ha = anim("hudbtn", hh ? 1f : 0f, 0.25f);
-        Draw.rrect(g, x, 22, hw, 22, 11, Theme.mix(0xE6090F0B, Theme.a(Theme.accentRgb(), 0x44), ha));
+        Draw.rrect(g, x, 22, hw, 22, 11, Theme.mix(Theme.ui(0xE6090F0B, 0.03f), Theme.a(Theme.accentRgb(), 0x44), ha));
         Draw.outline(g, x, 22, hw, 22, 11, Theme.mix(Theme.accentSoft(0x66), Theme.accent(), ha));
         Draw.centered(g, font, "Edytuj HUD", x + hw / 2, 30, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, ha), false);
         hit(x, 22, hw, 22, K.HUD, null, null, 0);
@@ -221,11 +225,11 @@ public class DeckScreen extends Screen {
         float on = anim("o" + m.id, m.on() ? 1f : 0f, 0.2f);
         y -= Math.round(hv * 2);
         boolean selected = m == sel;
-        Draw.rrect(g, x, y, w, CARD_H, 9, Theme.mix(0xC20A110C, 0xC8123422, Math.max(on * 0.6f, selected ? 0.8f : 0f)));
-        Draw.outline(g, x, y, w, CARD_H, 9, Theme.mix(Theme.accentSoft(0x30), Theme.accent(), Math.max(selected ? 1f : 0f, Math.max(on * 0.7f, hv * 0.55f))));
+        Draw.rrect(g, x, y, w, CARD_H, 9, Theme.mix(Theme.ui(0xC20A110C, 0.03f), Theme.mix(Theme.ui(0xC8123422, 0.1f), Theme.a(Theme.accentRgb(), 0xC8), Theme.custom() ? 0.18f : 0f), Math.max(on * 0.6f, selected ? 0.8f : 0f)));
+        Draw.outline(g, x, y, w, CARD_H, 9, Theme.mix(Theme.borderSoft(0x30), Theme.accent(), Math.max(selected ? 1f : 0f, Math.max(on * 0.7f, hv * 0.55f))));
         // ikona
-        Draw.rrect(g, x + 10, y + 10, 22, 22, 11, Theme.mix(0xFF16201A, Theme.a(Theme.accentRgb(), 0xFF), on * 0.5f));
-        Draw.centered(g, font, m.name.substring(0, 1).toUpperCase(Locale.ROOT), x + 21, y + 17, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, on), true);
+        Draw.rrect(g, x + 10, y + 10, 22, 22, 11, Theme.mix(Theme.ui(0xFF16201A, 0.08f), Theme.a(Theme.accentRgb(), 0xFF), on * 0.5f));
+        Draw.centered(g, font, m.name.substring(0, 1).toUpperCase(Locale.ROOT), x + 21, y + 17, Theme.custom() ? Theme.icon() : Theme.mix(Theme.TEXT_DIM, Theme.TEXT, on), true);
         // nazwa
         String name = font.plainSubstrByWidth(m.name, w - 38 - (m.noToggle ? 12 : 56));
         g.drawString(font, name, x + 40, y + 17, Theme.TEXT, true);
@@ -252,8 +256,8 @@ public class DeckScreen extends Screen {
         int x = width - M - DRAWER_W + Math.round((1 - anim) * (DRAWER_W + M)), y = GRID_TOP, h = gridBottom - GRID_TOP;
         drawerRect = new int[]{x, y, DRAWER_W, h};
         Draw.shadow(g, x, y, DRAWER_W, h, 10);
-        Draw.rrect(g, x, y, DRAWER_W, h, 10, 0xE60A110C);
-        Draw.outline(g, x, y, DRAWER_W, h, 10, Theme.accentSoft(0x66));
+        Draw.rrect(g, x, y, DRAWER_W, h, 10, Theme.ui(0xE60A110C, 0.04f));
+        Draw.outline(g, x, y, DRAWER_W, h, 10, Theme.borderSoft(0x66));
         Module m = sel;
         Draw.scaledText(g, font, m.name, x + 14, y + 12, 1.25f, Theme.TEXT, true);
         boolean ch = hov(mx, my, x + DRAWER_W - 26, y + 8, 18, 18);
@@ -290,13 +294,31 @@ public class DeckScreen extends Screen {
                 g.drawString(font, v, ix + iw - font.width(v), yy + 2, Theme.accent(), false);
                 int ty = yy + 18;
                 float frac = (float) ((n.value - n.min) / (n.max - n.min));
-                Draw.rrect(g, ix, ty, iw, 4, 2, 0xFF1B2620);
+                Draw.rrect(g, ix, ty, iw, 4, 2, Theme.ui(0xFF1B2620, 0.12f));
                 if (frac > 0) Draw.rrect(g, ix, ty, Math.max(4, Math.round(iw * frac)), 4, 2, Theme.accent());
                 int kx = ix + Math.round(iw * frac);
                 Draw.rrect(g, kx - 5, ty - 3, 10, 10, 5, Theme.TEXT);
                 hit(ix - 4, yy + 12, iw + 8, 18, K.SLIDER, m, s, 0);
                 hit(ix - 4, yy + 12, iw + 8, 18, K.SLIDER, m, s, 0);
                 yy += 34;
+            } else if (s instanceof ColorSetting cs) {
+                g.drawString(font, s.name, ix, yy + 2, Theme.TEXT, false);
+                Draw.rrect(g, ix + iw - 24, yy, 24, 12, 4, 0xFF000000 | cs.rgb());
+                Draw.outline(g, ix + iw - 24, yy, 24, 12, 4, Theme.TEXT);
+                for (int c = 0; c < 3; c++) {
+                    int ty = yy + 18 + c * 13;
+                    for (int i = 0; i < 24; i++) {
+                        float t = i / 23f;
+                        int col = c == 0 ? Palette.hsv(Math.min(0.999f, t), 0.85f, 1f)
+                                : Palette.hsv(Math.min(0.999f, cs.hsv[0]), c == 1 ? t : cs.hsv[1], c == 2 ? t : Math.max(0.35f, cs.hsv[2]));
+                        g.fill(ix + iw * i / 24, ty, ix + iw * (i + 1) / 24, ty + 7, 0xFF000000 | col);
+                    }
+                    int kx = ix + Math.round(iw * cs.hsv[c]);
+                    g.fill(kx - 2, ty - 2, kx + 2, ty + 9, 0xFF000000);
+                    g.fill(kx - 1, ty - 1, kx + 1, ty + 8, 0xFFFFFFFF);
+                    hit(ix - 4, ty - 3, iw + 8, 13, K.COLOR, m, s, c);
+                }
+                yy += 60;
             } else if (s instanceof ModeSetting md) {
                 boolean palette = md.options == Palette.NAMES;
                 g.drawString(font, s.name, ix, yy + 2, Theme.TEXT, false);
@@ -321,8 +343,8 @@ public class DeckScreen extends Screen {
                         int cwid = font.width(md.options[i]) + 14;
                         if (cx + cwid > ix + iw) { cx = ix; cyy += 20; }
                         boolean sel = md.index == i, h2 = hov(mx, my, cx, cyy, cwid, 16);
-                        Draw.rrect(g, cx, cyy, cwid, 16, 8, sel ? Theme.accent() : (h2 ? 0xFF1F2D25 : 0xFF151F19));
-                        Draw.centered(g, font, md.options[i], cx + cwid / 2, cyy + 4, sel ? 0xFF04100A : Theme.TEXT_DIM, false);
+                        Draw.rrect(g, cx, cyy, cwid, 16, 8, sel ? Theme.accent() : (h2 ? Theme.ui(0xFF1F2D25, 0.18f) : Theme.ui(0xFF151F19, 0.1f)));
+                        Draw.centered(g, font, md.options[i], cx + cwid / 2, cyy + 4, sel ? Theme.onAccent() : Theme.TEXT_DIM, false);
                         hit(cx, cyy, cwid, 16, K.MODE, m, s, i);
                         cx += cwid + 4;
                     }
@@ -357,8 +379,8 @@ public class DeckScreen extends Screen {
         }
         int bx = (int) ((width - total) / 2f) - 6, bw = (int) total + 8;
         Draw.shadow(g, bx, dockY, bw, DOCK_H, 20);
-        Draw.rrect(g, bx, dockY, bw, DOCK_H, 20, 0xE60A110C);
-        Draw.outline(g, bx, dockY, bw, DOCK_H, 20, Theme.accentSoft(0x55));
+        Draw.rrect(g, bx, dockY, bw, DOCK_H, 20, Theme.ui(0xE60A110C, 0.04f));
+        Draw.outline(g, bx, dockY, bw, DOCK_H, 20, Theme.borderSoft(0x55));
         float x = bx + 8;
         for (int i = 0; i < cats.length; i++) {
             Category c = cats[i];
@@ -370,8 +392,8 @@ public class DeckScreen extends Screen {
                 Draw.rrect(g, ix, iy, iw, ih, ih / 2, Theme.mix(0x00000000, Theme.a(Theme.accentRgb(), 0x44), Math.max(a, h ? 0.4f : 0f)));
                 if (a > 0.02f) Draw.outline(g, ix, iy, iw, ih, ih / 2, Theme.mix(Theme.accentSoft(0x30), Theme.accent(), a));
             }
-            Draw.centered(g, font, ICON[i], ix + 18, iy + ih / 2 - 4, Theme.mix(Theme.TEXT_DIM, Theme.accent(), Math.max(a, h ? 0.5f : 0f)), true);
-            if (a > 0.5f) g.drawString(font, c.label, ix + 34, iy + ih / 2 - 4, Theme.a(0xE6F8EC, (int) (255 * a)), false);
+            Draw.centered(g, font, ICON[i], ix + 18, iy + ih / 2 - 4, Theme.custom() ? Theme.icon() : Theme.mix(Theme.TEXT_DIM, Theme.accent(), Math.max(a, h ? 0.5f : 0f)), true);
+            if (a > 0.5f) g.drawString(font, c.label, ix + 34, iy + ih / 2 - 4, Theme.a(Theme.TEXT, (int) (255 * a)), false);
             hit(ix, iy, iw, ih, K.CAT, null, null, i);
             x += w[i] + 4;
         }
@@ -410,6 +432,13 @@ public class DeckScreen extends Screen {
                         dragging.set(dragging.min + Math.max(0, Math.min(1, f)) * (dragging.max - dragging.min));
                     }
                 }
+                case COLOR -> {
+                    if (btn == 0) {
+                        dragColor = (ColorSetting) h.s; dragChannel = h.idx;
+                        dragX = h.x + 4; dragW = h.w - 8;
+                        h.m.setEnabled(true); // wybór koloru od razu go włącza
+                    }
+                }
                 case CAT -> { cat = Category.values()[h.idx]; fil = fil == 2 ? 0 : fil; filter = ""; search.setValue(""); scrollTarget = 0; clickSound(); }
                 case FILTER -> { fil = h.idx; filter = ""; search.setValue(""); scrollTarget = 0; clickSound(); }
                 case HUD -> { clickSound(); Minecraft.getInstance().setScreen(new HudEditorScreen()); }
@@ -428,6 +457,7 @@ public class DeckScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         dragging = null;
+        dragColor = null;
         return super.mouseReleased(event);
     }
 
