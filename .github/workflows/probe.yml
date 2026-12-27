@@ -11,8 +11,8 @@ jobs:
         with: { gradle-version: 9.2.0 }
       - run: gradle compileJava --no-daemon
       - run: |
-          J=$(find ~/.gradle/caches/fabric-loom .gradle -name '*merged*.jar' | grep -v sources | head -1)
-          F=$(find ~/.gradle .gradle -name '*.jar' | grep -E 'fabric-(rendering-v1|api-base)' | grep -v sources | tr '\n' ':')
+          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven .gradle/loom-cache/minecraftMaven -name '*merged*.jar' 2>/dev/null | grep -v sources | head -1); echo $J
+          F=$(find .gradle ~/.gradle -path '*remapped*' -name '*.jar' 2>/dev/null | grep -E 'rendering' | grep -v sources | tr '\n' ':')
           CP="$J:$F"
           p(){ echo "=== $1"; javap -p -cp "$CP" "$1" | grep -E "${2:-.}" || true; }
           p net.minecraft.client.renderer.entity.layers.RenderLayer
