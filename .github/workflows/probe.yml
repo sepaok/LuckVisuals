@@ -1,0 +1,37 @@
+name: probe
+on: { push: { branches: [probe] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.2.0 }
+      - run: gradle compileJava --no-daemon
+      - run: |
+          J=$(find ~/.gradle/caches/fabric-loom .gradle -name '*merged*.jar' | grep -v sources | head -1)
+          F=$(find ~/.gradle .gradle -name '*.jar' | grep -E 'fabric-(rendering-v1|api-base)' | grep -v sources | tr '\n' ':')
+          CP="$J:$F"
+          p(){ echo "=== $1"; javap -p -cp "$CP" "$1" | grep -E "${2:-.}" || true; }
+          p net.minecraft.client.renderer.entity.layers.RenderLayer
+          p net.minecraft.client.renderer.SubmitNodeCollector
+          p net.minecraft.client.renderer.OrderedSubmitNodeCollector
+          p 'net.minecraft.client.renderer.SubmitNodeCollector$CustomGeometryRenderer'
+          p net.minecraft.client.renderer.entity.LivingEntityRenderer ' (getModelTint|getRenderType|getTextureLocation|submit|extractRenderState|addLayer|isBodyVisible|shouldRenderLayers)\('
+          p net.minecraft.client.renderer.entity.player.AvatarRenderer ' (getTextureLocation|extractRenderState|submit|<init>)|AvatarRenderer\('
+          p net.minecraft.client.renderer.entity.state.AvatarRenderState
+          p net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+          p net.minecraft.client.renderer.entity.state.EntityRenderState
+          p net.minecraft.client.model.player.PlayerModel
+          p net.minecraft.client.model.HumanoidModel 'public .*ModelPart|setupAnim'
+          p net.minecraft.client.model.geom.ModelPart 'translateAndRotate|visible'
+          p net.minecraft.client.renderer.rendertype.RenderTypes ' (entity|eyes|debug|lightning)'
+          p net.minecraft.client.renderer.RenderType ' (entity|eyes)'
+          p net.minecraft.client.renderer.texture.DynamicTexture
+          p com.mojang.blaze3d.platform.NativeImage ' (setPixel|setPixelABGR)'
+          p net.minecraft.client.gui.screens.inventory.InventoryScreen 'renderEntity'
+          p com.mojang.blaze3d.vertex.VertexConsumer 'addVertex|setColor|setUv|setLight|setOverlay|setNormal'
+          p net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback
+          p 'net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback$RegistrationHelper'
