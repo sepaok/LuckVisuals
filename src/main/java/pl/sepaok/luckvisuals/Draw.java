@@ -2,6 +2,7 @@ package pl.sepaok.luckvisuals;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import pl.sepaok.luckvisuals.gfx.Quads;
 
 /** Pomocnicze rysowanie: zaokrąglone prostokąty, cienie, panele, paski. */
 public final class Draw {
@@ -33,74 +34,60 @@ public final class Draw {
         return f.plainSubstrByWidth(s, Math.max(0, width - f.width("…"))) + "…";
     }
 
-    private static int inset(int r, int i) {
-        double dy = r - i - 0.5;
-        return (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
-    }
-
     public static void rrect(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
         if (w <= 0 || h <= 0) return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 0) { fill(g, x, y, x + w, y + h, c); return; }
-        fill(g, x, y + r, x + w, y + h - r, c);
-        for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            fill(g, x + in, y + i, x + w - in, y + i + 1, c);
-            fill(g, x + in, y + h - 1 - i, x + w - in, y + h - i, c);
-        }
+        c = faded(c);
+        if ((c >>> 24) == 0) return;
+        if (r <= 0) { g.fill(x, y, x + w, y + h, c); return; }
+        Quads q = new Quads();
+        q.round(x, y, w, h, r, c, c);
+        q.submit(g);
     }
 
     /** Cienki (1 px) zaokrąglony obrys. */
     public static void outline(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
-        if (w <= 1 || h <= 1) return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 0) { g.renderOutline(x, y, w, h, faded(c)); return; }
-        fill(g, x, y + r, x + 1, y + h - r, c);
-        fill(g, x + w - 1, y + r, x + w, y + h - r, c);
-        for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            int to = (i == 0) ? (w - in) : Math.max(in + 1, inset(r, i - 1));
-            if (i == 0) {
-                fill(g, x + in, y, x + w - in, y + 1, c);
-                fill(g, x + in, y + h - 1, x + w - in, y + h, c);
-            } else {
-                fill(g, x + in, y + i, x + to, y + i + 1, c);
-                fill(g, x + w - to, y + i, x + w - in, y + i + 1, c);
-                fill(g, x + in, y + h - 1 - i, x + to, y + h - i, c);
-                fill(g, x + w - to, y + h - 1 - i, x + w - in, y + h - i, c);
-            }
-        }
+        Quads q = new Quads();
+        q.outline(x, y, w, h, r, faded(c), faded(c));
+        q.submit(g);
     }
 
-    /** Lekki cień: 2 warstwy zamiast 5 (każda warstwa to kilkanaście wywołań fill). */
+    /** Miękki cień pod panelem. */
     public static void shadow(GuiGraphics g, int x, int y, int w, int h, int r) {
-        rrect(g, x - 1, y, w + 2, h + 2, r + 1, 0x14000000);
-        rrect(g, x - 2, y - 1, w + 4, h + 4, r + 2, 0x0A000000);
+        Quads q = new Quads();
+        q.soft(x - 5, y - 3, w + 10, h + 10, r + 7, faded(0x70000000));
+        q.submit(g);
     }
 
-    /** Panel HUD: miękki cień, tło z palety elementu, delikatne światło u góry i cienka ramka. */
+    private static int alpha(int c, float k) { return ((int) Math.min(255, (c >>> 24) * k) << 24) | (c & 0xFFFFFF); }
+
+    /** Panel HUD w jednym elemencie: cień, gradientowe tło, połysk, ramka i pasek akcentu. */
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
         int r = Style.radius();
         int mode = Style.panelMode();
-        if (Style.shadow() && mode != 2) shadow(g, x, y, w, h, r);
+        Quads q = new Quads();
+        if (Style.shadow() && mode != 2) q.soft(x - 5, y - 3, w + 10, h + 10, r + 7, faded(0x70000000));
         int a = (int) (255 * Style.opacity());
         int bg = Theme.bgRgb();
-        int border = Style.animBorder() ? (0xFF000000 | Palette.rgb(16, Palette.phase())) : Theme.borderSoft(0x48);
-        switch (mode) {
-            case 1: rrect(g, x, y, w, h, r, 0xFF000000 | bg); break;
-            case 2: rrect(g, x, y, w, h, r, ((a / 3) << 24) | bg); break;
-            case 3:
-                rrect(g, x - 1, y - 1, w + 2, h + 2, r + 1, Theme.accentSoft(0x22));
-                rrect(g, x, y, w, h, r, (a << 24) | bg);
-                break;
-            default: rrect(g, x, y, w, h, r, (a << 24) | bg);
-        }
+        if (mode == 1) a = 255;
+        if (mode == 2) a /= 3;
+        int top = Theme.mix(0xFF000000 | bg, 0xFF000000 | Theme.accentRgb(), Style.glow() ? 0.13f : 0.04f);
+        int bottom = 0xFF000000 | bg;
+        if (mode == 3) q.soft(x - 6, y - 6, w + 12, h + 12, r + 9, faded(Theme.accentSoft(0x60)));
+        q.round(x, y, w, h, r, faded((a << 24) | (top & 0xFFFFFF)), faded((a << 24) | (bottom & 0xFFFFFF)));
         if (Style.sheen() && mode != 1) {
-            gradient(g, x + r, y + 1, x + w - r, y + Math.max(3, h / 2), 0x12FFFFFF, 0x00FFFFFF);
-            fill(g, x + r, y + 1, x + w - r, y + 2, 0x14FFFFFF);
+            q.fill(x + r, y + 1, x + w - r, y + Math.max(3, h / 2), faded(0x16FFFFFF), faded(0x00FFFFFF));
+            q.fill(x + r, y + 1, x + w - r, y + 2, faded(0x1EFFFFFF), faded(0x1EFFFFFF));
         }
-        if (Style.border() || mode >= 2) outline(g, x, y, w, h, r, mode == 3 ? 0xFF000000 | Theme.borderRgb() : border);
-        if (Style.bar()) rrect(g, x + 3, y + 5, 2, Math.max(2, h - 10), 1, Theme.accent());
+        if (Style.border() || mode >= 2) {
+            int border = Style.animBorder() ? (0xFF000000 | Palette.rgb(16, Palette.phase()))
+                    : mode == 3 ? 0xFF000000 | Theme.borderRgb() : Theme.borderSoft(0x80);
+            q.outline(x, y, w, h, r, faded(border), faded(alpha(border, 0.25f)));
+        }
+        if (Style.bar()) {
+            if (Style.glow()) q.soft(x + 0.5f, y + 2, 7, Math.max(6, h - 4), 3.5f, faded(Theme.accentSoft(0x55)));
+            q.round(x + 3, y + 5, 2, Math.max(2, h - 10), 1, faded(Theme.accent()), faded(Theme.accentDim()));
+        }
+        q.submit(g);
     }
 
     /** Nagłówek panelu z cienką linią oddzielającą. */
@@ -109,25 +96,20 @@ public final class Draw {
         fill(g, x + 10, y + 17, x + w - 8, y + 18, Theme.accentSoft(0x30));
     }
 
-    /** Prostokąt ze ściętymi narożnikami i pionowym gradientem (3 wywołania). */
-    private static void pill(GuiGraphics g, int x, int y, int w, int h, int top, int bottom) {
-        if (w <= 2 || h <= 2) { gradient(g, x, y, x + w, y + h, top, bottom); return; }
-        gradient(g, x + 1, y, x + w - 1, y + h, top, bottom);
-        gradient(g, x, y + 1, x + 1, y + h - 1, top, bottom);
-        gradient(g, x + w - 1, y + 1, x + w, y + h - 1, top, bottom);
-    }
-
     public static void bar(GuiGraphics g, int x, int y, int w, int h, float frac, int color) {
         frac = Math.max(0f, Math.min(1f, frac));
-        pill(g, x, y, w, h, Theme.ui(0xFF0E1611, 0.05f), Theme.ui(0xFF1A281F, 0.12f));
-        int fw = Math.round(w * frac);
-        if (fw <= 0) return;
-        fw = Math.min(w, Math.max(fw, h));
-        if (!Style.glow()) { pill(g, x, y, fw, h, color, color); return; }
-        int a = color >>> 24, rgb = color & 0xFFFFFF;
-        fill(g, x - 1, y - 1, x + fw + 1, y + h + 1, ((a * 40 / 255) << 24) | rgb);
-        fill(g, x - 2, y, x + fw + 2, y + h, ((a * 20 / 255) << 24) | rgb);
-        pill(g, x, y, fw, h, Theme.mix(color, (a << 24) | 0xFFFFFF, 0.35f), Theme.mix(color, a << 24, 0.3f));
+        Quads q = new Quads();
+        q.round(x, y, w, h, h / 2f, faded(Theme.ui(0xFF0E1611, 0.05f)), faded(Theme.ui(0xFF1A281F, 0.12f)));
+        float fw = w * frac;
+        if (fw > 0.5f) {
+            fw = Math.min(w, Math.max(fw, h));
+            if (Style.glow()) {
+                int a = color >>> 24, rgb = color & 0xFFFFFF;
+                q.soft(x - 3, y - 3, fw + 6, h + 6, h / 2f + 3, faded(((a * 110 / 255) << 24) | rgb));
+                q.round(x, y, fw, h, h / 2f, faded(Theme.mix(color, (a << 24) | 0xFFFFFF, 0.35f)), faded(Theme.mix(color, a << 24, 0.3f)));
+            } else q.round(x, y, fw, h, h / 2f, faded(color), faded(color));
+        }
+        q.submit(g);
     }
 
     /** Pozioma linia 1 px z gradientem o 3 punktach (gradient pionowy obrócony o 90 stopni). */

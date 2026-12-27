@@ -92,3 +92,26 @@ for k, px in enumerate(data.values()):
             for c, v in enumerate((110, 240, 160)):
                 img[o+c] = round(img[o+c]*(1-a) + v*a)
 png("/home/claude/work/tekstury.png", W, H, img)
+
+# ── atlas: wszystko w jednej teksturze = jeden element GUI na całą partię ──
+def build_atlas():
+    order = ["dot", "orb", "star", "ring", "diamond", "clover", "shard", "flake", "puff", "heart", "streak"]
+    A = 256
+    atlas = [0] * (A * A * 4)
+    def put(cell, alpha):
+        ox, oy = (cell % 4) * N, (cell // 4) * N
+        for j in range(N):
+            for i in range(N):
+                o = ((oy + j) * A + ox + i) * 4
+                atlas[o:o+4] = [255, 255, 255, alpha(i, j)]
+    for k, name in enumerate(order):
+        put(k, lambda i, j, p=data[name]: p[(j * N + i) * 4 + 3])
+    put(11, lambda i, j: 255)                                                                  # pełny kolor
+    put(12, lambda i, j: round(clamp(N/2 - math.hypot(i+.5-N/2, j+.5-N/2) + .5) * 255))       # wygładzone koło
+    put(13, lambda i, j: round(smooth((1 - math.hypot(i+.5-N/2, j+.5-N/2) / (N/2)) * 1.6) * 255))  # miękki cień
+    png(f"{OUT}/atlas.png", A, A, atlas)
+    open(f"{OUT}/atlas.png.mcmeta", "w").write(json.dumps({"texture": {"blur": True, "clamp": True}}))
+    for name in order:
+        for ext in (".png", ".png.mcmeta"):
+            if os.path.exists(f"{OUT}/{name}{ext}"): os.remove(f"{OUT}/{name}{ext}")
+build_atlas()

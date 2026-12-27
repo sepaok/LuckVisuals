@@ -4,6 +4,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
+import pl.sepaok.luckvisuals.gfx.Quads;
 import pl.sepaok.luckvisuals.module.Modules;
 
 import java.util.Arrays;
@@ -185,31 +186,33 @@ public final class Fx3D {
         rad = Arrays.copyOf(rad, s); spr = Arrays.copyOf(spr, s); rot = Arrays.copyOf(rot, s); len = Arrays.copyOf(len, s); col = Arrays.copyOf(col, s); glow = Arrays.copyOf(glow, s);
     }
 
-    /** Sortuje od najdalszych i rysuje; kropki rysowane minimalną liczbą wywołań fill. */
+    /** Sortuje od najdalszych i wysyła wszystko jako jedną partię (jeden element GUI na klatkę). */
     public static void flush(GuiGraphics g) {
         if (shared) return;
+        if (n == 0) return;
         if (n > 1) Arrays.sort(keys, 0, n);
+        Quads q = new Quads();
         for (int k = n - 1; k >= 0; k--) {
             int i = (int) (keys[k] & 0xFFFFFFFFL);
             float r = rad[i];
             float x = sx[i], y = sy[i];
             if (spr[i] == Sprites.STREAK) {
-                Sprites.draw(g, Sprites.STREAK, x, y, len[i], r * 2f, rot[i], col[i]);
+                q.sprite(Sprites.STREAK, x, y, len[i], r * 2f, rot[i], col[i]);
                 continue;
             }
             if (spr[i] != Sprites.DOT) {
-                Sprites.draw(g, spr[i], x, y, r * 2f, rot[i], col[i]);
+                q.sprite(spr[i], x, y, r * 2f, r * 2f, rot[i], col[i]);
                 continue;
             }
             if (glowOn && glow[i] > 0.05f && r > 1.4f) {
                 int a = (int) Math.min(120, (40 * glow[i] + 24) * ((col[i] >>> 24) / 255f));
-                Sprites.draw(g, Sprites.ORB, x, y, r * (4.2f + glow[i]), 0f, (a << 24) | (col[i] & 0xFFFFFF));
+                float s = r * (4.2f + glow[i]);
+                q.sprite(Sprites.ORB, x, y, s, s, 0f, (a << 24) | (col[i] & 0xFFFFFF));
             }
-            if (r < 1.2f) { // za małe, by tekstura coś wniosła
-                int x1 = Math.round(x - r), y1 = Math.round(y - r), sz = Math.max(1, Math.round(r * 2));
-                g.fill(x1, y1, x1 + sz, y1 + sz, col[i]);
-            } else Sprites.draw(g, Sprites.DOT, x, y, r * 2.2f, 0f, col[i]);
+            if (r < 1.2f) q.fill(x - r, y - r, x + r, y + r, col[i], col[i]); // za małe, by tekstura coś wniosła
+            else q.sprite(Sprites.DOT, x, y, r * 2.2f, r * 2.2f, 0f, col[i]);
         }
+        q.submit(g);
         n = 0;
     }
 

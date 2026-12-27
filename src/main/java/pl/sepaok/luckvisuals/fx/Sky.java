@@ -1,19 +1,13 @@
 package pl.sepaok.luckvisuals.fx;
 
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.SkyRenderState;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.FogType;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 import pl.sepaok.luckvisuals.Palette;
 import pl.sepaok.luckvisuals.module.Module;
 import pl.sepaok.luckvisuals.module.Modules;
-
-import java.util.Random;
 
 /** Custom Sky: wschód słońca, kosmos i „glamour” z własnymi kolorami (tylko wygląd po stronie klienta). */
 public final class Sky {
@@ -62,53 +56,15 @@ public final class Sky {
 
     public static void tintFog(Camera camera, Vector4f color) {
         if (!active || !Modules.CUSTOM_SKY.on() || color == null || camera.getFluidInCamera() != FogType.NONE) return;
-        float k = Modules.CUSTOM_SKY.n("fog").f();
+        // kosmos: mgła zawsze w kolorze nieba, żeby horyzont był bez szwu
+        float k = Modules.CUSTOM_SKY.m("preset").index == 1 ? 1f : Modules.CUSTOM_SKY.n("fog").f();
         int mix = Fx3D.blend(top, horizon, 0.55);
         color.x += (((mix >> 16) & 255) / 255f - color.x) * k;
         color.y += (((mix >> 8) & 255) / 255f - color.y) * k;
         color.z += ((mix & 255) / 255f - color.z) * k;
     }
 
-    // ───────── brokat na niebie (kolorowe, migoczące gwiazdki) ─────────
-    private static final int MAX = 90;
-    private static final double[][] DIR = new double[MAX][3];
-    private static final float[] visible = new float[MAX], size = new float[MAX], phase = new float[MAX];
-    private static final boolean[] open = new boolean[MAX];
-    private static int cursor;
-
-    static {
-        Random r = new Random(31);
-        for (int i = 0; i < MAX; i++) {
-            double yaw = r.nextDouble() * Math.PI * 2, pitch = Math.asin(0.2 + r.nextDouble() * 0.75);
-            DIR[i] = new double[]{Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw)};
-            size[i] = 0.5f + r.nextFloat();
-            phase[i] = r.nextFloat() * 6.28f;
-        }
-    }
-
-    /** Rysowane w przebiegu 3D; widoczność (czy nic nie zasłania) sprawdzana po kilka gwiazdek na klatkę. */
-    public static void glitter(Minecraft mc) {
-        Module m = Modules.CUSTOM_SKY;
-        if (!active || !m.on() || !m.b("glitter").value || mc.level == null || mc.player == null) return;
-        int n = Math.min(MAX, m.n("count").i());
-        Vec3 from = new Vec3(Fx3D.camX(), Fx3D.camY(), Fx3D.camZ());
-        for (int k = 0; k < 4; k++) {
-            cursor = (cursor + 1) % n;
-            Vec3 to = from.add(DIR[cursor][0] * 160, DIR[cursor][1] * 160, DIR[cursor][2] * 160);
-            open[cursor] = mc.level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player))
-                    .getType() == HitResult.Type.MISS;
-        }
-        double time = System.currentTimeMillis() / 700.0;
-        int color = Palette.rgb(m.m("color3").index, Palette.phase());
-        float step = pl.sepaok.luckvisuals.Anim.frames() / 20f;
-        for (int i = 0; i < n; i++) {
-            visible[i] = Math.max(0f, Math.min(1f, visible[i] + (open[i] ? step : -step)));
-            if (visible[i] <= 0f) continue;
-            double twinkle = 0.55 + 0.45 * Math.sin(time + phase[i]);
-            double d = 100;
-            Fx3D.sprite(from.x + DIR[i][0] * d, from.y + DIR[i][1] * d, from.z + DIR[i][2] * d,
-                    1.3 * size[i], 0f, i % 3 == 0 ? Sprites.STAR : Sprites.ORB,
-                    Fx3D.blend(color, 0xFFFFFF, i % 4 == 0 ? 0.7 : 0.2), (int) (230 * twinkle * visible[i]));
-        }
-    }
+    public static boolean active() { return active; }
+    public static int top() { return top; }
+    public static int horizon() { return horizon; }
 }

@@ -6,6 +6,10 @@ version = project.mod_version
 group = 'pl.sepaok'
 base { archivesName = 'luckvisuals' }
 
+loom {
+    accessWidenerPath = file("src/main/resources/luckvisuals.accesswidener")
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()

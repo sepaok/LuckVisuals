@@ -230,8 +230,9 @@ public final class Modules {
             .mode("preset", "Niebo", 0, "Sunrise", "Space", "Glamour", "Day")
             .bool("own_colors", "Własne kolory", false).color("color", "Kolor nieba", 9).color("color2", "Kolor horyzontu", 7)
             .num("brightness", "Jasność nieba", 0.45, 0.05, 1.0, 0.05).num("stars", "Gwiazdy gry", 1.0, 0.0, 1.0, 0.05)
-            .num("fog", "Kolor mgły", 0.6, 0.0, 1.0, 0.05).bool("glitter", "Brokat", true)
-            .color("color3", "Kolor brokatu", 0).num("count", "Ilość brokatu", 55, 10, 90, 5);
+            .num("fog", "Kolor mgły", 0.6, 0.0, 1.0, 0.05).bool("planets", "Planety", true)
+            .num("planet_size", "Rozmiar planet", 1.0, 0.5, 2.0, 0.1).num("nebula", "Mgławice i zorza", 1.0, 0.0, 1.5, 0.1)
+            .bool("meteors", "Spadające gwiazdy", true).color("color3", "Kolor iskier i zorzy", 0);
     public static final Module FULLBRIGHT = m("fullbright", "Fullbright", Category.AMBIENCE, "Maksymalna jasność (gamma + klientowy night vision).", false)
             .bool("night_vision", "Klientowy night vision", true);
     public static final Module WEATHER = m("weather", "Time & Weather", Category.AMBIENCE, "Czysta pogoda po stronie klienta.", false)

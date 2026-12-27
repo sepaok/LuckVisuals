@@ -104,6 +104,7 @@ public final class HudMore {
         float dt = Math.min(0.05f, (now - lastSnow) / 1000f);
         lastSnow = now;
         int rgb = m.m("color").index == 3 ? 0xFFFFFF : Palette.rgb(m.m("color").index, Palette.phase());
+        pl.sepaok.luckvisuals.fx.Sprites.begin();
         for (int i = 0; i < n; i++) {
             fy[i] += dt * 0.09f * speed * fs[i];
             fx[i] += dt * (wind * 0.03f + (float) Math.sin(now / 1500.0 + fp[i]) * 0.012f) * fs[i];
@@ -114,6 +115,7 @@ public final class HudMore {
             int a = (int) (110 + 120 * fs[i] / 1.3f);
             pl.sepaok.luckvisuals.fx.Sprites.draw(g, pl.sepaok.luckvisuals.fx.Sprites.FLAKE, px, py, s * 2.6f, now / 1400f + fp[i], Theme.a(rgb, Math.min(255, a)));
         }
+        pl.sepaok.luckvisuals.fx.Sprites.end(g);
     }
     private static long lastSnow = System.currentTimeMillis();
 
