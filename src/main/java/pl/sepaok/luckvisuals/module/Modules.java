@@ -226,13 +226,13 @@ public final class Modules {
             .bool("follow", "Podąża za tobą", true)
             .bool("card", "Karta utworu", true).bool("debug", "Status (diagnostyka)", false)
             .bool("online", "Pobieraj teksty z LRCLIB", true);
-    public static final Module CUSTOM_SKY = m("custom_sky", "Custom Sky", Category.AMBIENCE, "Własne niebo: wschód słońca, kosmos lub glamour (tylko u ciebie).", false)
-            .mode("preset", "Niebo", 0, "Sunrise", "Space", "Glamour", "Day")
+    public static final Module CUSTOM_SKY = m("custom_sky", "Custom Sky", Category.AMBIENCE, "Niebo z błyskawicami, mgławicą, galaktyką i szklana podłoga.", false)
+            .mode("preset", "Niebo", 0, "Sunrise", "Space", "Glamour", "Day", "Plasma", "Nebula", "Galaxy")
             .bool("own_colors", "Własne kolory", false).color("color", "Kolor nieba", 9).color("color2", "Kolor horyzontu", 7)
             .num("brightness", "Jasność nieba", 0.45, 0.05, 1.0, 0.05).num("stars", "Gwiazdy gry", 1.0, 0.0, 1.0, 0.05)
             .num("fog", "Kolor mgły", 0.6, 0.0, 1.0, 0.05).bool("planets", "Planety", true)
             .num("planet_size", "Rozmiar planet", 1.0, 0.5, 2.0, 0.1).num("nebula", "Mgławice i zorza", 1.0, 0.0, 1.5, 0.1)
-            .bool("meteors", "Spadające gwiazdy", true).num("reflect", "Odbicie w podłodze", 0.45, 0.0, 1.0, 0.05).color("color3", "Kolor iskier i zorzy", 0);
+            .bool("meteors", "Spadające gwiazdy", true).num("reflect", "Szklana podłoga (odbicia)", 0.6, 0.0, 1.0, 0.05).color("color3", "Kolor iskier i zorzy", 0);
     public static final Module FULLBRIGHT = m("fullbright", "Fullbright", Category.AMBIENCE, "Maksymalna jasność (gamma + klientowy night vision).", false)
             .bool("night_vision", "Klientowy night vision", true);
     public static final Module WEATHER = m("weather", "Time & Weather", Category.AMBIENCE, "Czysta pogoda po stronie klienta.", false)
@@ -246,7 +246,7 @@ public final class Modules {
 
     // ───────── CLIENT ─────────
     public static final Module CLICK_GUI = m("click_gui", "Click GUI", Category.CLIENT, "Wygląd menu i kolor akcentu całego moda.", true).always()
-            .mode("accent", "Akcent", 0, "Emerald", "Lime", "Mint", "Forest", "Teal", "Sky", "Violet", "Amber", "Rose")
+            .mode("accent", "Akcent", 0, "Emerald", "Lime", "Mint", "Forest", "Teal", "Sky", "Violet", "Amber", "Rose", "Indigo")
             .bool("blur", "Rozmyte tło", true).num("dim", "Przyciemnienie", 0.45, 0.0, 0.9, 0.05)
             .bool("tooltips", "Podpowiedzi", true).bool("click_sound", "Dźwięk kliknięcia", true).bool("credit", "Podpis autora", true);
     public static final Module PERFORMANCE = m("performance", "Performance", Category.CLIENT, "Optymalizacja efektów 3D i cząsteczek (mniej FPS-ów traconych na ozdoby).", true).always()
@@ -273,6 +273,24 @@ public final class Modules {
             .num("vibrance", "Vibrance", 1.0, 0.0, 2.0, 0.05).num("saturation", "Saturation", 1.0, 0.0, 2.0, 0.05)
             .bool("protect", "Chroń skórę i światła", true);
 
+    public static final Module NEON = m("neon", "Neon Cosmetics", Category.COSMETICS, "Neonowe skrzydła, korony, buty i aury na twojej postaci. Przeciągaj je w zakładce Skin.", false)
+            .mode("back", "Plecy", 0, "—", "Seraph", "Butterfly", "Dragon", "Blade", "Sun Wheel", "Cape", "Swords")
+            .mode("head", "Głowa", 0, "—", "Crown", "Halo", "Horns", "Neon Hat")
+            .mode("face", "Twarz", 0, "—", "Visor", "Headband")
+            .mode("arms", "Ręce", 0, "—", "Rings", "Claws")
+            .mode("feet", "Stopy", 0, "—", "Sneakers", "Ankle Rings", "Wing Shoes")
+            .mode("aura", "Aura", 0, "—", "Orbit", "Comet", "Floor Ring")
+            .color("color", "Kolor", 11).bool("one_color", "Jeden kolor", true).color("color2", "Drugi kolor", 7)
+            .bool("filled", "Wypełnienie", true).num("glow", "Poświata", 0.7, 0.0, 1.0, 0.05)
+            .num("motion", "Ruch", 1.0, 0.0, 2.0, 0.1).num("scale", "Rozmiar", 1.0, 0.6, 1.5, 0.05)
+            .mode("effect", "Efekt", 0, "Stały", "Płynący", "Oddech");
+    public static final Module SKIN_FX = m("skin_fx", "Skin FX", Category.COSMETICS, "Kolor i efekt na całym skinie (widzisz tylko ty).", false)
+            .mode("style", "Styl", 0, "Aura", "Plasma", "Hologram", "Kryształ", "Gwiazdy", "Neon")
+            .color("color", "Kolor", 6).color("color2", "Kolor 2", 9)
+            .num("speed", "Prędkość", 1.0, 0.0, 3.0, 0.1).num("alpha", "Krycie", 0.9, 0.3, 1.0, 0.05)
+            .bool("outline", "Świecący obrys", true).bool("tint_cosmetics", "Koloruj też kosmetyki", true);
+    public static final Module HEADLESS = m("headless", "Bez głowy", Category.COSMETICS, "Ukrywa głowę twojej postaci (tylko u ciebie).", false);
+
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP, PLAYER_ESP, HITBOXES, HIT_WAVE,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, TARGET_HEALTH, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
@@ -281,7 +299,8 @@ public final class Modules {
             ZOOM, AUTO_SPRINT, CAMERA_TWEAKS, SLASH,
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
-            HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE);
+            HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
+            NEON, SKIN_FX, HEADLESS);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

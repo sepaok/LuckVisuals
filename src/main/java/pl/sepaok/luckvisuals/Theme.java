@@ -6,7 +6,9 @@ import pl.sepaok.luckvisuals.module.Modules;
 public final class Theme {
     private Theme() {}
 
-    private static final int[] ACCENTS = {0x39E07A, 0x9BE03A, 0x5CF0C0, 0x2FBF5F, 0x2ED3B7, 0x3AA8FF, 0xA66CFF, 0xFFB23A, 0xFF5C8A};
+    private static final int[] ACCENTS = {0x39E07A, 0x9BE03A, 0x5CF0C0, 0x2FBF5F, 0x2ED3B7, 0x3AA8FF, 0xA66CFF, 0xFFB23A, 0xFF5C8A, 0x7C8CFF};
+
+    public static int[] accents() { return ACCENTS; }
 
     static int accentOverride = -1;
     static int panelRgb = 0x070C09;

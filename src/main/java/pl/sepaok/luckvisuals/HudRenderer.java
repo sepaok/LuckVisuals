@@ -49,6 +49,7 @@ public final class HudRenderer {
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
+        pl.sepaok.luckvisuals.fx.SkinFx.tick();
         if (mc.player == null || mc.options.hideGui) return;
         Anim.tick();
         Theme.refresh();

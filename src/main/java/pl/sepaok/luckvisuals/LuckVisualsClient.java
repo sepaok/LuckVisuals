@@ -43,6 +43,7 @@ public class LuckVisualsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Config.load();
+        pl.sepaok.luckvisuals.fx.NeonLayer.register();
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         openGui = KeyBindingHelper.registerKeyBinding(new KeyMapping(
