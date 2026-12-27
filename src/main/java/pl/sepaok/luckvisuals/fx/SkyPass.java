@@ -79,11 +79,11 @@ public final class SkyPass {
         if (cot > 0.15 && cot < 40.0) ty = 1.0 / cot;
 
         CommandEncoder encoder = device.createCommandEncoder();
-        if (config == null) config = device.createBuffer(() -> "luckvisuals sky", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 112L);
+        if (config == null) config = device.createBuffer(() -> "luckvisuals sky", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 128L);
         int top = Sky.top(), hor = Sky.horizon(), accent = Palette.rgb(m.m("color3").index, Palette.phase());
         float time = (float) (((System.nanoTime() - START) / 1e9) % 3600.0);
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            Std140Builder b = Std140Builder.onStack(stack, 112);
+            Std140Builder b = Std140Builder.onStack(stack, 128);
             b.putVec4((float) rx, 0f, (float) rz, (float) (ty * w / h));
             b.putVec4((float) ux, (float) uy, (float) uz, (float) ty);
             b.putVec4((float) fx, (float) fy, (float) fz, time);
@@ -91,6 +91,7 @@ public final class SkyPass {
             b.putVec4(red(hor), green(hor), blue(hor), m.n("stars").f());
             b.putVec4(red(accent), green(accent), blue(accent), m.b("planets").value ? 1f : 0f);
             b.putVec4(m.n("nebula").f(), m.b("meteors").value ? 1f : 0f, m.n("planet_size").f(), (float) (2.0 * ty / h));
+            b.putVec4((float) (c.x % 512.0), (float) c.y, (float) (c.z % 512.0), m.n("reflect").f());
             encoder.writeToBuffer(config.slice(), b.get());
         }
         try (RenderPass pass = encoder.createRenderPass(() -> "luckvisuals sky", color, OptionalInt.empty())) {

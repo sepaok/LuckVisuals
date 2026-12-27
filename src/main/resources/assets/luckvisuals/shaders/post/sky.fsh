@@ -11,6 +11,7 @@ layout(std140) uniform SkyConfig {
     vec4 Horizon;    // horizon colour, star amount 0..1
     vec4 Accent;     // glitter / nebula colour, planets 0/1
     vec4 Opts;       // nebula strength, meteors 0/1, planet size, pixel angle (radians)
+    vec4 CamMirror;  // camera position (x and z wrapped), floor reflection 0..1
 };
 
 in vec2 texCoord;
@@ -156,11 +157,8 @@ vec3 meteor(vec3 d, float slot) {
     return mix(Accent.rgb, vec3(1.0), k) * exp(-dist * dist / (w * w)) * k * sin(f * 3.14159);
 }
 
-void main() {
-    if (texture(DepthSampler, texCoord).r < 0.999999) discard;
-
-    vec2 ndc = texCoord * 2.0 - 1.0;
-    vec3 d = normalize(FwdTime.xyz + RightTan.xyz * ndc.x * RightTan.w + UpTan.xyz * ndc.y * UpTan.w);
+// sky seen in direction d: rgb and coverage over the game's own sky
+vec4 skyColor(vec3 d) {
     int preset = int(TopPreset.w + 0.5);
     float high = smoothstep(-0.05, 0.22, d.y);
     vec3 col = vec3(0.0);
@@ -227,8 +225,42 @@ void main() {
         alpha = max(alpha, a);
     }
 
-    // a touch of noise against colour banding
-    col += (hash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) / 255.0;
-    if (alpha < 0.004) discard;
-    fragColor = vec4(clamp(col, 0.0, 1.0), clamp(alpha, 0.0, 1.0));
+    return vec4(col, clamp(alpha, 0.0, 1.0));
+}
+
+void main() {
+    float depth = texture(DepthSampler, texCoord).r;
+    vec2 ndc = texCoord * 2.0 - 1.0;
+    // not normalised: its length along the view axis is 1, so times view depth it gives the position
+    vec3 ray = FwdTime.xyz + RightTan.xyz * ndc.x * RightTan.w + UpTan.xyz * ndc.y * UpTan.w;
+    vec3 d = normalize(ray);
+    float dither = (hash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) / 255.0;
+
+    if (depth >= 0.999999) {
+        vec4 sky = skyColor(d);
+        if (sky.a < 0.004) discard;
+        fragColor = vec4(clamp(sky.rgb + dither, 0.0, 1.0), sky.a);
+        return;
+    }
+
+    // floor mirror: only surfaces facing up and below the eyes
+    if (CamMirror.w <= 0.001) discard;
+    vec3 pos = ray * (0.05 / max(1.0 - depth, 0.0000001)); // relative to the camera
+    vec3 n = normalize(cross(dFdx(pos), dFdy(pos)));
+    float flatness = smoothstep(0.96, 0.995, abs(n.y));
+    float dist = length(pos);
+    float fade = 1.0 - smoothstep(40.0, 90.0, dist);
+    if (flatness <= 0.0 || fade <= 0.0 || pos.y > -0.05) discard;
+
+    vec3 world = pos + CamMirror.xyz;
+    vec3 p = vec3(world.x * 0.9, FwdTime.w * 0.35, world.z * 0.9);
+    vec2 ripple = vec2(noise(p) - 0.5, noise(p + 19.0) - 0.5) * 0.045;
+    vec3 r = normalize(vec3(d.x + ripple.x, -d.y, d.z + ripple.y));
+
+    vec4 sky = skyColor(r);
+    vec3 base = mix(Horizon.rgb, TopPreset.rgb, smoothstep(0.0, 0.75, r.y));
+    vec3 mirrored = mix(base, sky.rgb, sky.a) * 1.1;
+    float fresnel = 0.45 + 0.55 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 3.0);
+    float k = clamp(CamMirror.w * fresnel * flatness * fade, 0.0, 0.92);
+    fragColor = vec4(clamp(mirrored + dither, 0.0, 1.0), k);
 }
