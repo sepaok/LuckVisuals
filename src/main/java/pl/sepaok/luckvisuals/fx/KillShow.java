@@ -46,7 +46,7 @@ public final class KillShow {
     private static boolean textured, skeleton;
     private static double bodyYaw;
 
-    private record Quad(int layer, double[] xyz, int[] argb, double[] uv) {}
+    record Quad(int layer, double[] xyz, int[] argb, double[] uv) {}
 
     public static void clear() { kind = -1; }
 
@@ -200,7 +200,7 @@ public final class KillShow {
         pose.popPose();
     }
 
-    private static void submit(PoseStack pose, SubmitNodeCollector nodes, List<Quad> quads, int layer, RenderType type, int lightCoords) {
+    static void submit(PoseStack pose, SubmitNodeCollector nodes, List<Quad> quads, int layer, RenderType type, int lightCoords) {
         if (quads.stream().noneMatch(q -> q.layer == layer)) return;
         nodes.submitCustomGeometry(pose, type, (entry, buffer) -> {
             for (Quad q : quads) if (q.layer == layer) emit(entry, buffer, q, lightCoords);

@@ -22,9 +22,9 @@ public final class KillGeo {
 
     private static double clamp(double v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
     private static double smooth(double v) { v = clamp(v); return v * v * (3 - 2 * v); }
-    private static int argb(int rgb, double a) { return ((int) (clamp(a) * 255) << 24) | (rgb & 0xFFFFFF); }
+    static int argb(int rgb, double a) { return ((int) (clamp(a) * 255) << 24) | (rgb & 0xFFFFFF); }
 
-    private static int shade(int rgb, double k) {
+    static int shade(int rgb, double k) {
         int r = (int) Math.min(255, ((rgb >> 16) & 255) * k), g = (int) Math.min(255, ((rgb >> 8) & 255) * k), b = (int) Math.min(255, (rgb & 255) * k);
         return r << 16 | g << 8 | b;
     }
@@ -58,19 +58,19 @@ public final class KillGeo {
         }
     }
 
-    private void quad(int layer, Xf f, double[] p, int c0, int c1, int c2, int c3) {
+    void quad(int layer, Xf f, double[] p, int c0, int c1, int c2, int c3) {
         double[] w = new double[12];
         for (int i = 0; i < 4; i++) f.put(w, i * 3, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
         out.quad(layer, w, new int[]{c0, c1, c2, c3}, null);
     }
 
-    private void flat(int layer, Xf f, int c, double... p) {
+    void flat(int layer, Xf f, int c, double... p) {
         if (p.length == 9) p = new double[]{p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[6], p[7], p[8]};
         quad(layer, f, p, c, c, c, c);
     }
 
     /** Prostopadłościan z zapieczonym cieniowaniem. */
-    private void box(int layer, Xf f, double x0, double y0, double z0, double x1, double y1, double z1, int rgb, double a) {
+    void box(int layer, Xf f, double x0, double y0, double z0, double x1, double y1, double z1, int rgb, double a) {
         flat(layer, f, argb(rgb, a), x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
         flat(layer, f, argb(shade(rgb, 0.62), a), x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
         flat(layer, f, argb(shade(rgb, 0.78), a), x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
@@ -80,7 +80,7 @@ public final class KillGeo {
     }
 
     /** Pierścień w płaszczyźnie XY (tarcza zwrócona w +z), kolor od środka do brzegu. */
-    private void annulus(int layer, Xf f, double r0, double r1, double z, int c0, int c1, int seg, double from, double to) {
+    void annulus(int layer, Xf f, double r0, double r1, double z, int c0, int c1, int seg, double from, double to) {
         for (int i = 0; i < seg; i++) {
             double a = from + (to - from) * i / seg, b = from + (to - from) * (i + 1) / seg;
             quad(layer, f, new double[]{Math.cos(a) * r0, Math.sin(a) * r0, z, Math.cos(a) * r1, Math.sin(a) * r1, z,
@@ -94,7 +94,7 @@ public final class KillGeo {
     }
 
     /** Linia jako dwie skrzyżowane wstążki. */
-    private void line(int layer, Xf f, double x1, double y1, double z1, double x2, double y2, double z2, double w, int c) {
+    void line(int layer, Xf f, double x1, double y1, double z1, double x2, double y2, double z2, double w, int c) {
         double dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len < 1e-5) return;
         dx /= len; dy /= len; dz /= len;

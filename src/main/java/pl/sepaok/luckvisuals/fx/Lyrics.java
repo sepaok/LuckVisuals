@@ -1,6 +1,12 @@
 package pl.sepaok.luckvisuals.fx;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -26,7 +32,7 @@ public final class Lyrics {
     /** Jedna linijka w świecie; łamanie i szerokości liczone raz, przy utworzeniu. */
     private static final class FL {
         String[] rows; int[] widths; Component[] colored; int maxWidth;
-        double x, y, z, refDist, age, life, yawOff, pitch;
+        double x, y, z, refDist, age, life, yawOff, pitch, yaw;
     }
 
     private static final int WRAP = 220;
@@ -92,6 +98,7 @@ public final class Lyrics {
         double pitch = Math.toRadians(m.n("height").value + (Math.floorMod(index, 3) - 1) * 6);
         double d = m.n("distance").value;
         fl.pitch = pitch;
+        fl.yaw = yaw;
         fl.x = Fx3D.camX() - Math.sin(yaw) * Math.cos(pitch) * d;
         fl.y = Fx3D.camY() + Math.sin(pitch) * d;
         fl.z = Fx3D.camZ() + Math.cos(yaw) * Math.cos(pitch) * d;
@@ -156,6 +163,16 @@ public final class Lyrics {
             spawn(m, f, spawnedIndex);
         }
         if (floaters.isEmpty()) return;
+        if (m.b("deep").value) { // rysowane w świecie przez renderDeep
+            recolor(m, System.currentTimeMillis());
+            for (int i = floaters.size() - 1; i >= 0; i--) {
+                FL fl = floaters.get(i);
+                if (!paused) fl.age += dt;
+                place(fl, follow);
+                if (fl.age >= fl.life) floaters.remove(i);
+            }
+            return;
+        }
 
         long now = System.currentTimeMillis();
         recolor(m, now);
@@ -224,6 +241,90 @@ public final class Lyrics {
             }
             g.pose().popMatrix();
         }
+    }
+
+    private static void place(FL fl, boolean follow) {
+        if (!follow) return;
+        double yaw = followYaw + fl.yawOff;
+        fl.x = anchorX - Math.sin(yaw) * Math.cos(fl.pitch) * fl.refDist;
+        fl.y = anchorY + Math.sin(fl.pitch) * fl.refDist;
+        fl.z = anchorZ + Math.cos(yaw) * Math.cos(fl.pitch) * fl.refDist;
+        fl.yaw = yaw;
+    }
+
+    /** Napisy jako bryły w świecie: warstwy liter jedna za drugą dają grubość i perspektywę. */
+    public static void renderDeep(WorldRenderContext context) {
+        Module m = Modules.LYRICS;
+        Minecraft mc = Minecraft.getInstance();
+        if (!m.on() || !m.b("deep").value || m.m("mode").index != 0 || mc.level == null || floaters.isEmpty()) return;
+        Vec3 cam = context.worldState().cameraRenderState.pos;
+        Font f = mc.font;
+        PoseStack pose = context.matrices() != null ? context.matrices() : new PoseStack();
+        SubmitNodeCollector nodes = context.commandQueue();
+        double size = m.n("size").value, depth = m.n("depth").value, fadeFor = m.n("vanish_time").value;
+        int a = Palette.rgb(m.m("color").index, Palette.phase()), b = Palette.rgb(m.m("color2").index, Palette.phase());
+        boolean one = m.m("fill").index == 0;
+        for (FL fl : floaters) {
+            if (fl.colored == null) continue;
+            double gone = (fl.age - (fl.life - fadeFor)) / fadeFor;
+            int style = m.m("vanish").index;
+            boolean appearing = gone <= 0 && m.m("appear").index > 0 && fl.age < 0.7;
+            if (appearing) { gone = 1 - fl.age / 0.7; style = m.m("appear").index - 1; }
+            gone = Math.max(0, Math.min(1, gone));
+            float unit = (float) (size * fl.refDist / REF_FOCAL);
+            pose.pushPose();
+            pose.translate(fl.x - cam.x, fl.y - cam.y, fl.z - cam.z);
+            // przodem do gracza, lekko z ukosa, żeby było widać boki liter
+            pose.mulPose(Axis.YP.rotation((float) (Math.PI - fl.yaw + (fl.yawOff > 0 ? 0.28 : -0.28))));
+            pose.mulPose(Axis.XP.rotation((float) fl.pitch));
+            pose.scale(unit, -unit, unit);
+            int top = -fl.rows.length * 5 + 1;
+            for (int row = 0; row < fl.rows.length; row++) {
+                String text = fl.rows[row];
+                float x = -fl.widths[row] / 2f, y = top + row * 11;
+                if (gone <= 0) {
+                    solid(nodes, pose, f, fl.colored[row].getVisualOrderText(), Component.literal(text), x, y, depth, a, b, 1);
+                    continue;
+                }
+                int n = text.length();
+                for (int i = 0; i < n; i++) { // każda litera osobno
+                    String ch = text.substring(i, i + 1);
+                    float cx = x + f.width(text.substring(0, i));
+                    double k = Math.max(0, Math.min(1, gone * 1.6 - 0.6 * i / Math.max(1, n)));
+                    double alpha = 1 - k;
+                    if (alpha < 0.05 || ch.isBlank()) continue;
+                    pose.pushPose();
+                    pose.translate(cx + f.width(ch) / 2f, y + 4f, 0f);
+                    switch (style) {
+                        case 1 -> { pose.translate(0f, (float) (k * k * 40), 0f); pose.mulPose(Axis.ZP.rotation((float) (k * (i % 2 == 0 ? 1.4 : -1.4)))); }
+                        case 2, 3 -> pose.translate((float) (Math.sin(i * 12.9) * k * 25), (float) (Math.cos(i * 7.3) * k * 25), (float) (Math.sin(i * 3.1) * k * 20));
+                        case 6 -> pose.mulPose(Axis.YP.rotation((float) (k * 6)));
+                        case 7 -> pose.translate(0f, (float) (Math.sin(k * 9 + i) * 6 * k), 0f);
+                        default -> pose.translate(0f, 0f, (float) (-k * 18));
+                    }
+                    pose.translate(-f.width(ch) / 2f, -4f, 0f);
+                    int col = one ? a : Fx3D.blend(a, b, i / (double) Math.max(1, n - 1));
+                    solid(nodes, pose, f, Component.literal(ch).withColor(col).getVisualOrderText(), Component.literal(ch), 0, 0, depth, a, b, alpha);
+                    pose.popPose();
+                }
+            }
+            pose.popPose();
+        }
+    }
+
+    private static void solid(SubmitNodeCollector nodes, PoseStack pose, Font f, FormattedCharSequence front, Component plain,
+                              float x, float y, double depth, int a, int b, double alpha) {
+        int layers = 8, al = Math.max(8, (int) (alpha * 255)) << 24;
+        FormattedCharSequence back = plain.getVisualOrderText();
+        int side = Fx3D.blend(a, b, 0.5);
+        for (int i = layers; i >= 1; i--) { // od najdalszej do najbliższej
+            int col = al | Fx3D.shade(side, 0.18 + 0.34 * (1 - i / (double) layers));
+            pose.pushPose();
+            pose.translate(0f, 0f, (float) (-i * 0.5 * depth));
+            nodes.order(layers - i).submitText(pose, x, y, back, false, Font.DisplayMode.SEE_THROUGH, 0xF000F0, col, 0, 0);
+            pose.popPose();
+        }
+        nodes.order(layers + 1).submitText(pose, x, y, front, false, Font.DisplayMode.SEE_THROUGH, 0xF000F0, al | 0xFFFFFF, 0, 0);
     }
 
     /** Martwa strefa, potem łagodne dogonienie z ograniczoną prędkością: napisy płyną, nie przeskakują. */

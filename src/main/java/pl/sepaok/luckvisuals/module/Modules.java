@@ -223,6 +223,7 @@ public final class Modules {
             .mode("fill", "Kolor tekstu", 1, "Jeden kolor", "Gradient", "Gradient animowany")
             .color("color", "Kolor (początek)", 3).color("color2", "Kolor (koniec)", 0)
             .bool("outline", "Ciemny obrys", true)
+            .bool("deep", "Prawdziwe 3D (głębia liter)", true).num("depth", "Grubość liter", 1.0, 0.3, 2.5, 0.1)
             .bool("follow", "Podąża za tobą", true)
             .mode("vanish", "Animacja znikania", 1, pl.sepaok.luckvisuals.fx.TextFx.NAMES)
             .num("vanish_time", "Czas znikania [s]", 1.0, 0.3, 2.0, 0.1)
@@ -304,6 +305,8 @@ public final class Modules {
             .mode("style", "Animacja", 0, pl.sepaok.luckvisuals.fx.KillShow.NAMES)
             .num("scale", "Rozmiar", 1.0, 0.5, 2.0, 0.1).bool("only", "Wyłącz rekina, duszka i wybuch", true)
             .bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);
+    public static final Module EMOTES = m("emotes", "Emotki", Category.COSMETICS, "Koło emotek pod klawiszem B (zmienisz w Sterowaniu). Widzisz je tylko ty.", true)
+            .bool("camera", "Kamera z przodu podczas emotki", true);
     public static final Module JUMP_BLOCKS = m("jump_blocks", "Jump Blocks", Category.WORLD, "Bloki dookoła rozświetlają się po skoku.", true)
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)
             .num("radius", "Zasięg", 4.5, 2.0, 9.0, 0.5).num("time", "Czas [s]", 1.1, 0.4, 2.5, 0.1);
@@ -317,7 +320,7 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

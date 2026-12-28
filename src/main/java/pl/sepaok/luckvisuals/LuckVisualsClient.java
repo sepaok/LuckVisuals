@@ -38,6 +38,7 @@ public class LuckVisualsClient implements ClientModInitializer {
     private static KeyMapping openGui;
     private static KeyMapping openHud;
     private static KeyMapping zoomKey;
+    private static KeyMapping emoteKey;
     private static volatile int pendingScreen = 0; // 1 = GUI, 2 = edytor HUD
 
     @Override
@@ -55,6 +56,11 @@ public class LuckVisualsClient implements ClientModInitializer {
 
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.luckvisuals.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+
+        emoteKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.emote", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.emote.Emotes::renderWorld);
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.Lyrics::renderDeep);
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> { CameraTools.restoreAll(c); pl.sepaok.luckvisuals.lyrics.MediaWatcher.stop(); });
 
@@ -83,6 +89,10 @@ public class LuckVisualsClient implements ClientModInitializer {
                 client.setScreen(pendingScreen == 1 ? new DeckScreen() : new HudEditorScreen());
                 pendingScreen = 0;
             }
+            while (emoteKey.consumeClick()) {
+                if (client.screen == null && Modules.EMOTES.on()) client.setScreen(new pl.sepaok.luckvisuals.gui.EmoteWheel(emoteKey));
+            }
+            pl.sepaok.luckvisuals.emote.Emotes.tick(client);
             Effects.tick(client);
             Ghost.tick(client);
             CameraTools.tick(client, zoomKey.isDown());

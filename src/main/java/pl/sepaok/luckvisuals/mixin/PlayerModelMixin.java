@@ -18,5 +18,6 @@ public class PlayerModelMixin {
         boolean headless = mine && Modules.HEADLESS.on();
         model.head.visible = !headless; // model jest wspólny dla wszystkich graczy, więc zawsze ustawiamy
         if (headless) model.hat.visible = false;
+        pl.sepaok.luckvisuals.emote.Emotes.pose(model, state);
     }
 }
