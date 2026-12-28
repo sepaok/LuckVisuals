@@ -284,12 +284,18 @@ public final class Modules {
             .bool("filled", "Wypełnienie", true).num("glow", "Poświata", 0.7, 0.0, 1.0, 0.05)
             .num("motion", "Ruch", 1.0, 0.0, 2.0, 0.1).num("scale", "Rozmiar", 1.0, 0.6, 1.5, 0.05)
             .mode("effect", "Efekt", 0, "Stały", "Płynący", "Oddech");
-    public static final Module SKIN_FX = m("skin_fx", "Skin FX", Category.COSMETICS, "Kolor i efekt na całym skinie (widzisz tylko ty).", false)
+    public static final Module SKIN_FX = m("skin_fx", "Skin FX", Category.COSMETICS, "Kolor i efekt nałożony na twój skin (widzisz tylko ty).", false)
             .mode("style", "Styl", 0, "Aura", "Plasma", "Hologram", "Kryształ", "Gwiazdy", "Neon")
             .color("color", "Kolor", 6).color("color2", "Kolor 2", 9)
+            .num("strength", "Siła efektu (0 = sam skin)", 0.65, 0.1, 1.0, 0.05)
             .num("speed", "Prędkość", 1.0, 0.0, 3.0, 0.1).num("alpha", "Krycie", 0.9, 0.3, 1.0, 0.05)
-            .bool("outline", "Świecący obrys", true).bool("tint_cosmetics", "Koloruj też kosmetyki", true);
+            .bool("outline", "Świecący obrys", true).bool("tint_cosmetics", "Efekt też na kosmetykach", true);
     public static final Module HEADLESS = m("headless", "Bez głowy", Category.COSMETICS, "Ukrywa głowę twojej postaci (tylko u ciebie).", false);
+
+    public static final Module TEXT_STYLE = m("text_style", "Czcionka i animacje", Category.CLIENT, "Czcionka całej gry i sposób znikania napisów.", true).always()
+            .mode("font", "Czcionka", 0, pl.sepaok.luckvisuals.fx.Fonts.NAMES)
+            .mode("anim", "Znikanie napisów", 1, pl.sepaok.luckvisuals.fx.TextFx.NAMES)
+            .num("time", "Czas znikania [s]", 0.8, 0.2, 2.0, 0.1);
 
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP, PLAYER_ESP, HITBOXES, HIT_WAVE,
@@ -300,7 +306,7 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

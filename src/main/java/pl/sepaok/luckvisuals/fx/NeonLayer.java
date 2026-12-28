@@ -91,20 +91,47 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
     private static void part(PoseStack pose, SubmitNodeCollector nodes, ModelPart part, Consumer<NeonShapes.Pen> draw) {
         pose.pushPose();
         if (part != null) part.translateAndRotate(pose);
-        nodes.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (entry, buffer) -> draw.accept(new MeshPen(entry, buffer)));
+        // początek części w pikselach ciała, żeby efekt płynął tak samo jak na skinie
+        float ox = part == null ? 0 : part.x, oy = 24 - (part == null ? 0 : part.y);
+        Module fx = Modules.SKIN_FX;
+        boolean on = fx.on() && fx.b("tint_cosmetics").value;
+        nodes.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (entry, buffer) -> draw.accept(new MeshPen(entry, buffer, ox, oy, on)));
         pose.popPose();
     }
 
-    private record MeshPen(PoseStack.Pose pose, VertexConsumer out) implements NeonShapes.Pen {
-        private void v(double x, double y, double z, int argb) {
+    private record MeshPen(PoseStack.Pose pose, VertexConsumer out, float ox, float oy, boolean fx) implements NeonShapes.Pen {
+        private void v(double x, double y, double z, int argb, boolean edge) {
+            if (fx) {
+                Module s = Modules.SKIN_FX;
+                float px = (float) (x * 16) + ox, py = oy - (float) (y * 16), pz = (float) (z * 16);
+                int k = (int) (px * 7) * 73 + (int) (py * 7) * 179 + (int) (pz * 7) * 283;
+                argb = SkinFx.mix(s.m("style").index, px, py, pz, k, edge, argb, 1f, SkinFx.time(),
+                        SkinFx.color1(), SkinFx.color2(), s.n("strength").f(), s.n("alpha").f());
+            }
             out.addVertex(pose, (float) x, (float) y, (float) z).setColor(argb).setUv(0.5f, 0.5f)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose, 0f, -1f, 0f);
+        }
+
+        private void flat(double[] a, double[] b, double[] c, double[] d, int argb, boolean edge) {
+            v(a[0], a[1], a[2], argb, edge); v(b[0], b[1], b[2], argb, edge);
+            v(c[0], c[1], c[2], argb, edge); v(d[0], d[1], d[2], argb, edge);
+        }
+
+        private static double[] lerp(double[] a, double[] b, double t) {
+            return new double[]{a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
         }
 
         @Override
         public void quad(double x1, double y1, double z1, double x2, double y2, double z2,
                          double x3, double y3, double z3, double x4, double y4, double z4, int argb) {
-            v(x1, y1, z1, argb); v(x2, y2, z2, argb); v(x3, y3, z3, argb); v(x4, y4, z4, argb);
+            double[] a = {x1, y1, z1}, b = {x2, y2, z2}, c = {x3, y3, z3}, d = {x4, y4, z4};
+            int n = fx ? 5 : 1; // z efektem dzielimy na mniejsze kawałki, żeby było widać wzór
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++) {
+                    double u0 = i / (double) n, u1 = (i + 1) / (double) n, w0 = j / (double) n, w1 = (j + 1) / (double) n;
+                    flat(lerp(lerp(a, b, u0), lerp(d, c, u0), w0), lerp(lerp(a, b, u1), lerp(d, c, u1), w0),
+                            lerp(lerp(a, b, u1), lerp(d, c, u1), w1), lerp(lerp(a, b, u0), lerp(d, c, u0), w1), argb, false);
+                }
         }
 
         // linia = dwie skrzyżowane wstążki, więc widać ją z każdej strony
@@ -121,8 +148,14 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
             ax *= h; ay *= h; az *= h; bx *= h; by *= h; bz *= h;
             double ex = dx * h * 0.5, ey = dy * h * 0.5, ez = dz * h * 0.5;
             x1 -= ex; y1 -= ey; z1 -= ez; x2 += ex; y2 += ey; z2 += ez;
-            quad(x1 - ax, y1 - ay, z1 - az, x1 + ax, y1 + ay, z1 + az, x2 + ax, y2 + ay, z2 + az, x2 - ax, y2 - ay, z2 - az, argb);
-            quad(x1 - bx, y1 - by, z1 - bz, x1 + bx, y1 + by, z1 + bz, x2 + bx, y2 + by, z2 + bz, x2 - bx, y2 - by, z2 - bz, argb);
+            int n = fx ? Math.max(1, Math.min(8, (int) Math.ceil(len / 0.09))) : 1;
+            for (int i = 0; i < n; i++) {
+                double[] p = lerp(new double[]{x1, y1, z1}, new double[]{x2, y2, z2}, i / (double) n);
+                double[] q = lerp(new double[]{x1, y1, z1}, new double[]{x2, y2, z2}, (i + 1) / (double) n);
+                for (double[] o : new double[][]{{ax, ay, az}, {bx, by, bz}})
+                    flat(new double[]{p[0] - o[0], p[1] - o[1], p[2] - o[2]}, new double[]{p[0] + o[0], p[1] + o[1], p[2] + o[2]},
+                            new double[]{q[0] + o[0], q[1] + o[1], q[2] + o[2]}, new double[]{q[0] - o[0], q[1] - o[1], q[2] - o[2]}, argb, true);
+            }
         }
     }
 }

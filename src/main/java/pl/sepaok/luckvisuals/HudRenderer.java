@@ -525,13 +525,17 @@ public final class HudRenderer {
         for (Effects.FloatText ft : Effects.floats) {
             float t = Math.min(1f, (now - ft.start) / (float) dur);
             float ease = 1f - (1f - t) * (1f - t);
-            int alpha = (int) (255 * (t < 0.7f ? 1f : (1f - (t - 0.7f) / 0.3f)));
-            if (alpha < 8) continue;
-            int color = (alpha << 24) | (ft.color & 0xFFFFFF);
+            float gone = t < 0.6f ? 0f : (t - 0.6f) / 0.4f;
+            if (gone >= 1f) continue;
+            int color = ft.color & 0xFFFFFF;
             float sz = m.n("size").f() * (t < 0.15f ? 1f + (0.15f - t) * 3f : 1f);
             float x = W / 2f + 40 + ft.ox - mc.font.width(ft.text) * sz / 2f;
             float y = H / 2f - 6 - ease * m.n("rise").f();
-            Draw.scaledText(g, mc.font, ft.text, x, y, sz, color, m.b("shadow").value);
+            g.pose().pushMatrix();
+            g.pose().translate(x, y);
+            g.pose().scale(sz, sz);
+            pl.sepaok.luckvisuals.fx.TextFx.draw(g, mc.font, ft.text, 0, 0, i -> color, 1f, m.b("shadow").value, gone);
+            g.pose().popMatrix();
         }
     }
 }

@@ -18,13 +18,5 @@ public class PlayerModelMixin {
         boolean headless = mine && Modules.HEADLESS.on();
         model.head.visible = !headless; // model jest wspólny dla wszystkich graczy, więc zawsze ustawiamy
         if (headless) model.hat.visible = false;
-        if (mine && SkinFx.active()) { // druga warstwa skina zasłaniałaby efekt
-            model.hat.visible = false;
-            model.jacket.visible = false;
-            model.leftSleeve.visible = false;
-            model.rightSleeve.visible = false;
-            model.leftPants.visible = false;
-            model.rightPants.visible = false;
-        }
     }
 }
