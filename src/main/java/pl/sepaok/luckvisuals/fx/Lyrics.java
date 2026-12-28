@@ -68,7 +68,7 @@ public final class Lyrics {
     }
 
     private static void fadeOutAll() {
-        for (FL fl : floaters) fl.life = Math.min(fl.life, fl.age + TextFx.duration() / 1000.0);
+        for (FL fl : floaters) fl.life = Math.min(fl.life, fl.age + Modules.LYRICS.n("vanish_time").value);
     }
 
     private static void spawn(Module m, Font f, int index) {
@@ -194,15 +194,20 @@ public final class Lyrics {
             g.pose().translate(px, py);
             g.pose().scale(sc, sc);
             int top = -fl.rows.length * 5 + 1;
-            double fadeFor = TextFx.duration() / 1000.0;
+            double fadeFor = m.n("vanish_time").value;
             float gone = (float) ((fl.age - (fl.life - fadeFor)) / fadeFor);
-            if (gone > 0) { // znikanie: wybrana animacja liter
+            int style = m.m("vanish").index;
+            int appear = m.m("appear").index;
+            if (gone <= 0 && appear > 0 && fl.age < 0.7) { gone = (float) (1 - fl.age / 0.7); style = appear - 1; }
+            if (gone > 0) { // znikanie albo pojawianie: animacja liter
+                int anim = style;
+                float progress = gone;
                 int fill = m.m("fill").index;
                 int a = Palette.rgb(m.m("color").index, Palette.phase()), b = Palette.rgb(m.m("color2").index, Palette.phase());
                 for (int row = 0; row < fl.rows.length; row++) {
                     double len = Math.max(1, fl.rows[row].length() - 1);
                     TextFx.draw(g, f, fl.rows[row], -fl.widths[row] / 2, top + row * 10,
-                            k -> fill == 0 ? a : Fx3D.blend(a, b, k / len), 1f, true, gone);
+                            k -> fill == 0 ? a : Fx3D.blend(a, b, k / len), 1f, true, progress, anim);
                 }
                 g.pose().popMatrix();
                 continue;

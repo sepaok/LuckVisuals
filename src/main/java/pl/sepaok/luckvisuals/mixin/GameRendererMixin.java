@@ -17,6 +17,7 @@ public class GameRendererMixin {
             target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
     private void luckvisuals$sky(DeltaTracker delta, CallbackInfo ci) {
         SkyPass.apply();
+        pl.sepaok.luckvisuals.fx.BlockPulse.apply();
     }
 
     @Inject(method = "renderLevel", at = @At("RETURN"))

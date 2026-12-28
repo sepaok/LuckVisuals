@@ -192,11 +192,14 @@ public final class Effects {
     public static void onKill(Minecraft mc, LivingEntity e) {
         Module k = Modules.KILL_EFFECT;
         if (mc.level == null) return;
-        boolean shark = Modules.SHARK.on();
+        boolean show = Modules.KILL_ANIM.on();
+        if (show) pl.sepaok.luckvisuals.fx.KillShow.start(e);
+        boolean others = !show || !Modules.KILL_ANIM.b("only").value;
+        boolean shark = others && Modules.SHARK.on();
         if (shark) Shark.start(mc, e);
-        if (Modules.SPIRIT.on()) pl.sepaok.luckvisuals.fx.Spirit.start(e);
+        if (others && Modules.SPIRIT.on()) pl.sepaok.luckvisuals.fx.Spirit.start(e);
         Module ex = Modules.EXPLOSION;
-        if (ex.on()) {
+        if (others && ex.on()) {
             long delay = (shark && ex.b("after_shark").value) ? Shark.biteDelayMs() + 60 : 0;
             booms.add(new Boom(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ(), System.currentTimeMillis() + delay));
             if (ex.b("lightning").value) lightning(mc, e.getX(), e.getY(), e.getZ());
@@ -220,7 +223,7 @@ public final class Effects {
     // ───────── tick ─────────
     public static void tick(Minecraft mc) {
         Player p = mc.player;
-        if (p == null || mc.level == null) { rings.clear(); bolts.clear(); Particles.clear(); floats.clear(); booms.clear(); pl.sepaok.luckvisuals.fx.Seal.clear(); pl.sepaok.luckvisuals.fx.Spirit.clear(); pl.sepaok.luckvisuals.fx.Wave.clear(); pl.sepaok.luckvisuals.fx.Companion.reset(); lastTotems = -1; return; }
+        if (p == null || mc.level == null) { rings.clear(); bolts.clear(); Particles.clear(); floats.clear(); booms.clear(); pl.sepaok.luckvisuals.fx.Seal.clear(); pl.sepaok.luckvisuals.fx.Spirit.clear(); pl.sepaok.luckvisuals.fx.Wave.clear(); pl.sepaok.luckvisuals.fx.KillShow.clear(); pl.sepaok.luckvisuals.fx.BlockPulse.clear(); pl.sepaok.luckvisuals.fx.Companion.reset(); lastTotems = -1; return; }
         long now = System.currentTimeMillis();
         double phase = Palette.phase();
 
@@ -244,6 +247,8 @@ public final class Effects {
         // skok: Jump Circles + Jump Particles
         boolean onGround = p.onGround();
         if (wasOnGround && !onGround && p.getDeltaMovement().y > 0.1) {
+            Module jb = Modules.JUMP_BLOCKS;
+            if (jb.on()) pl.sepaok.luckvisuals.fx.BlockPulse.spawn(p.getX(), p.getY(), p.getZ(), Palette.rgb(jb.m("color").index, phase), jb.n("radius").value, jb.n("time").value);
             Module jc = Modules.JUMP_CIRCLES;
             if (jc.on()) {
                 int layers = jc.n("layers").i();

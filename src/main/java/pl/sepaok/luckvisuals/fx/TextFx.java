@@ -11,6 +11,14 @@ public final class TextFx {
     private TextFx() {}
 
     public static final String[] NAMES = {"Powolne zanikanie", "Spadające litery", "Rozsypanie", "Iskry", "Glitch", "Dekodowanie", "Wir", "Fala", "Koniczynki"};
+    /** Pojawianie to te same animacje puszczone od tyłu. */
+    public static String[] appearNames() {
+        String[] out = new String[NAMES.length + 1];
+        out[0] = "Brak";
+        System.arraycopy(NAMES, 0, out, 1, NAMES.length);
+        return out;
+    }
+
     private static final String RANDOM = "#$%&*+=?@0123456789<>";
 
     /** Czas znikania w milisekundach. */
@@ -39,7 +47,10 @@ public final class TextFx {
 
     /** rgb: kolor dla indeksu znaku. */
     public static void draw(GuiGraphics g, Font f, String text, int x, int y, IntUnaryOperator rgb, float alpha, boolean shadow, float p) {
-        int style = Modules.TEXT_STYLE.m("anim").index;
+        draw(g, f, text, x, y, rgb, alpha, shadow, p, Modules.TEXT_STYLE.m("anim").index);
+    }
+
+    public static void draw(GuiGraphics g, Font f, String text, int x, int y, IntUnaryOperator rgb, float alpha, boolean shadow, float p, int style) {
         p = clamp(p);
         int n = text.length();
         float total = f.width(text), t = (System.currentTimeMillis() % 100000L) / 1000f;
