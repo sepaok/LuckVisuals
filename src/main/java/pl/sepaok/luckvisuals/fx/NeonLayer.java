@@ -75,7 +75,7 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         int back = m.m("back").index, head = m.m("head").index, face = m.m("face").index,
                 arms = m.m("arms").index, feet = m.m("feet").index, aura = m.m("aura").index;
         if (back > 0) part(pose, nodes, model.body, p -> NeonShapes.back(p, back, main));
-        if (head > 0 && !Modules.HEADLESS.on() || head == 1 || head == 2 || head >= 7) part(pose, nodes, model.head, p -> NeonShapes.head(p, head, second));
+        if (head > 0 && !Modules.HEADLESS.on() || head == 1 || head == 2) part(pose, nodes, model.head, p -> NeonShapes.head(p, head, second));
         if (face > 0 && !Modules.HEADLESS.on()) part(pose, nodes, model.head, p -> NeonShapes.face(p, face, second));
         if (arms > 0) {
             part(pose, nodes, model.rightArm, p -> NeonShapes.arm(p, arms, -1, second));

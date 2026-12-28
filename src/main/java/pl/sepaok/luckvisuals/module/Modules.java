@@ -278,7 +278,7 @@ public final class Modules {
 
     public static final Module NEON = m("neon", "Neon Cosmetics", Category.COSMETICS, "Neonowe skrzydła, korony, buty i aury na twojej postaci. Przeciągaj je w zakładce Skin.", false)
             .mode("back", "Plecy", 0, "—", "Seraph", "Butterfly", "Dragon", "Blade", "Sun Wheel", "Cape", "Swords")
-            .mode("head", "Głowa", 0, "—", "Crown", "Halo", "Horns", "Neon Hat", "Ice Horns", "Fire Horns", "Crystals", "Rune Rings", "Clover")
+            .mode("head", "Głowa", 0, "—", "Crown", "Halo", "Horns", "Neon Hat")
             .mode("face", "Twarz", 0, "—", "Visor", "Headband")
             .mode("arms", "Ręce", 0, "—", "Rings", "Claws")
             .mode("feet", "Stopy", 0, "—", "Sneakers", "Ankle Rings", "Wing Shoes")
