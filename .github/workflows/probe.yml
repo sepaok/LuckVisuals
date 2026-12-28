@@ -14,24 +14,11 @@ jobs:
           J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven .gradle/loom-cache/minecraftMaven -name '*merged*.jar' 2>/dev/null | grep -v sources | head -1); echo $J
           F=$(find .gradle ~/.gradle -path '*remapped*' -name '*.jar' 2>/dev/null | grep -E 'rendering' | grep -v sources | tr '\n' ':')
           CP="$J:$F"
-          p(){ echo "=== $1"; javap -p -cp "$CP" "$1" | grep -E "${2:-.}" || true; }
-          p net.minecraft.client.renderer.entity.layers.RenderLayer
-          p net.minecraft.client.renderer.SubmitNodeCollector
-          p net.minecraft.client.renderer.OrderedSubmitNodeCollector
-          p 'net.minecraft.client.renderer.SubmitNodeCollector$CustomGeometryRenderer'
-          p net.minecraft.client.renderer.entity.LivingEntityRenderer ' (getModelTint|getRenderType|getTextureLocation|submit|extractRenderState|addLayer|isBodyVisible|shouldRenderLayers)\('
-          p net.minecraft.client.renderer.entity.player.AvatarRenderer ' (getTextureLocation|extractRenderState|submit|<init>)|AvatarRenderer\('
-          p net.minecraft.client.renderer.entity.state.AvatarRenderState
-          p net.minecraft.client.renderer.entity.state.LivingEntityRenderState
-          p net.minecraft.client.renderer.entity.state.EntityRenderState
-          p net.minecraft.client.model.player.PlayerModel
-          p net.minecraft.client.model.HumanoidModel 'public .*ModelPart|setupAnim'
-          p net.minecraft.client.model.geom.ModelPart 'translateAndRotate|visible'
-          p net.minecraft.client.renderer.rendertype.RenderTypes ' (entity|eyes|debug|lightning)'
-          p net.minecraft.client.renderer.RenderType ' (entity|eyes)'
-          p net.minecraft.client.renderer.texture.DynamicTexture
-          p com.mojang.blaze3d.platform.NativeImage ' (setPixel|setPixelABGR)'
-          p net.minecraft.client.gui.screens.inventory.InventoryScreen 'renderEntity'
-          p com.mojang.blaze3d.vertex.VertexConsumer 'addVertex|setColor|setUv|setLight|setOverlay|setNormal'
-          p net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback
-          p 'net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback$RegistrationHelper'
+          p(){ echo "=== $1"; javap -p -s -cp "$J" "$1" | grep -v descriptor | grep -E "${2:-.}" || true; }
+          p net.minecraft.client.gui.Font
+          p 'net.minecraft.client.gui.Font$Provider'
+          p net.minecraft.network.chat.FontDescription
+          p 'net.minecraft.network.chat.FontDescription$Resource'
+          p net.minecraft.world.entity.player.PlayerSkin
+          p 'net.minecraft.core.ClientAsset$Texture'
+          echo "=== code"; javap -p -c -cp "$J" net.minecraft.client.gui.Font | grep -E "^  [a-zA-Z].*\(|invoke" | head -90
