@@ -278,7 +278,7 @@ public final class Modules {
 
     public static final Module NEON = m("neon", "Neon Cosmetics", Category.COSMETICS, "Neonowe skrzydła, korony, buty i aury na twojej postaci. Przeciągaj je w zakładce Skin.", false)
             .mode("back", "Plecy", 0, "—", "Seraph", "Butterfly", "Dragon", "Blade", "Sun Wheel", "Cape", "Swords")
-            .mode("head", "Głowa", 0, "—", "Crown", "Halo", "Horns", "Neon Hat")
+            .mode("head", "Głowa", 0, "—", "Crown", "Halo", "Horns", "Neon Hat", "Ice Horns", "Fire Horns", "Crystals", "Rune Rings", "Clover")
             .mode("face", "Twarz", 0, "—", "Visor", "Headband")
             .mode("arms", "Ręce", 0, "—", "Rings", "Claws")
             .mode("feet", "Stopy", 0, "—", "Sneakers", "Ankle Rings", "Wing Shoes")
@@ -300,7 +300,7 @@ public final class Modules {
             .mode("anim", "Znikanie (powiadomienia itp.)", 1, pl.sepaok.luckvisuals.fx.TextFx.NAMES)
             .num("time", "Czas znikania [s]", 0.8, 0.2, 2.0, 0.1);
 
-    public static final Module KILL_ANIM = m("kill_anim", "Kill Animation", Category.COMBAT, "Bitcoin z nieba, UFO, czarna dziura albo nagrobek po zabójstwie.", true)
+    public static final Module KILL_ANIM = m("kill_anim", "Kill Animation", Category.COMBAT, "Bitcoin, UFO, czarna dziura, nagrobek albo łamanie ciała po zabójstwie.", true)
             .mode("style", "Animacja", 0, pl.sepaok.luckvisuals.fx.KillShow.NAMES)
             .num("scale", "Rozmiar", 1.0, 0.5, 2.0, 0.1).bool("only", "Wyłącz rekina, duszka i wybuch", true)
             .bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);

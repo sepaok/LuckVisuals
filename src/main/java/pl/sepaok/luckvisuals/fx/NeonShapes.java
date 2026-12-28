@@ -220,7 +220,115 @@ public final class NeonShapes {
                 }
                 path(p, l, true, rim);
             }
+            case 5 -> iceHorns(p, fixed(l, 0x8FE4FF));
+            case 6 -> fireHorns(p, fixed(l, 0xFF6A1A));
+            case 7 -> { // korona z lewitujących kryształów
+                for (int i = 0; i < 7; i++) {
+                    double a = i * Math.PI * 2 / 7 + l.time * 0.5 * l.motion;
+                    double y = -0.70 + Math.sin(l.time * 2 + i * 1.3) * 0.03 * l.motion, r = 0.34 * s;
+                    crystal(p, l, Math.cos(a) * r, y, Math.sin(a) * r, 0, -(i % 2 == 0 ? 0.20 : 0.13) * s, 0, 0.04 * s, i / 7.0);
+                }
+            }
+            case 8 -> { // dwa przechylone pierścienie z runami
+                double y = -0.72;
+                for (int j = 0; j < 2; j++) {
+                    double r = (j == 0 ? 0.36 : 0.27) * s, tilt = j == 0 ? 0.07 : -0.07, spin = l.time * (j == 0 ? 0.9 : -1.4) * l.motion;
+                    ring(p, l, 0, y, 0, r, r, tilt, 32);
+                    for (int i = 0; i < 6; i++) {
+                        double a = spin + i * Math.PI / 3, x = Math.cos(a) * r, z = Math.sin(a) * r, yy = y + Math.sin(a) * tilt;
+                        neon(p, l, i / 6.0, x, yy - 0.045, z, x, yy + 0.045, z);
+                        neon(p, l, i / 6.0, x * 1.1, yy - 0.015 * (i % 3), z * 1.1, x, yy + 0.03, z);
+                    }
+                }
+            }
+            case 9 -> { // wianek z czterolistnych koniczynek
+                ring(p, l, 0, -0.56, 0, 0.29 * s, 0.29 * s, 0, 32);
+                for (int i = 0; i < 6; i++) {
+                    double a = i * Math.PI / 3 + 0.5, cx = Math.cos(a) * 0.29 * s, cz = Math.sin(a) * 0.29 * s, cy = -0.62;
+                    double tx = -Math.sin(a), tz = Math.cos(a), k = 0.065 * s * (1 + 0.08 * Math.sin(l.time * 3 + i) * l.motion);
+                    for (int leaf = 0; leaf < 4; leaf++) {
+                        double d = Math.PI / 4 + leaf * Math.PI / 2;
+                        double[][] pts = {leafPoint(cx, cy, cz, tx, tz, d, 0, 0), leafPoint(cx, cy, cz, tx, tz, d, k, k * 0.62),
+                                leafPoint(cx, cy, cz, tx, tz, d, k * 0.78, 0), leafPoint(cx, cy, cz, tx, tz, d, k, -k * 0.62)};
+                        fan(p, l, pts, 0.55);
+                        path(p, l, true, pts);
+                    }
+                }
+            }
             default -> {}
+        }
+    }
+
+    private static double[] leafPoint(double cx, double cy, double cz, double tx, double tz, double dir, double along, double side) {
+        double u = Math.cos(dir) * along - Math.sin(dir) * side, v = Math.sin(dir) * along + Math.cos(dir) * side;
+        return new double[]{cx + tx * u, cy - v, cz + tz * u};
+    }
+
+    /** Ten sam wygląd, ale ze stałym kolorem (lód ma być błękitny, ogień pomarańczowy). */
+    private static Look fixed(Look a, int color) {
+        Look l = new Look();
+        l.color = color; l.filled = a.filled; l.glow = a.glow; l.time = a.time; l.motion = a.motion;
+        l.walk = a.walk; l.scale = a.scale; l.effect = a.effect;
+        return l;
+    }
+
+    /** Ostrosłupowy kryształ: podstawa (x,y,z), wektor czubka i szerokość. */
+    private static void crystal(Pen p, Look l, double x, double y, double z, double dx, double dy, double dz, double w, double k) {
+        double[] tip = {x + dx, y + dy, z + dz}, low = {x - dx * 0.25, y - dy * 0.25, z - dz * 0.25};
+        double[][] mid = {{x + w, y, z}, {x, y, z + w}, {x - w, y, z}, {x, y, z - w}};
+        for (int i = 0; i < 4; i++) {
+            double[] a = mid[i], b = mid[(i + 1) % 4];
+            if (l.filled) {
+                tri(p, a, b, tip, l.c(i % 2 == 0 ? 0.75 : 0.5, k));
+                tri(p, a, b, low, l.c(0.4, k));
+            }
+            p.line(a[0], a[1], a[2], tip[0], tip[1], tip[2], 0.007, 0xC0FFFFFF);
+        }
+        p.line(x, y, z, tip[0], tip[1], tip[2], w * 2.4, l.c(0.16 * l.glow, k));
+    }
+
+    /** Lodowe rogi: pęk kryształów rosnący od skroni w górę i do tyłu. */
+    private static void iceHorns(Pen p, Look l) {
+        double s = l.scale;
+        for (int side = -1; side <= 1; side += 2) {
+            crystal(p, l, side * 0.20, -0.48, -0.06, side * 0.20 * s, -0.34 * s, 0.10 * s, 0.065 * s, 0.1);
+            crystal(p, l, side * 0.26, -0.40, 0.04, side * 0.26 * s, -0.18 * s, 0.16 * s, 0.050 * s, 0.4);
+            crystal(p, l, side * 0.12, -0.50, -0.14, side * 0.07 * s, -0.22 * s, -0.02, 0.038 * s, 0.7);
+            crystal(p, l, side * 0.27, -0.30, 0.12, side * 0.17 * s, -0.04 * s, 0.17 * s, 0.032 * s, 0.9);
+            for (int i = 0; i < 3; i++) { // opadający śnieg
+                double f = (l.time * 0.35 * l.motion + i / 3.0 + side * 0.17 + 1) % 1.0;
+                double x = side * (0.34 + i * 0.06), y = -0.72 + f * 0.55, z = -0.05 + i * 0.09;
+                p.line(x, y, z, x, y + 0.02, z, 0.02, l.c(1 - f, 0));
+            }
+        }
+    }
+
+    /** Ogniste rogi: zakręcone, ciemne u nasady, z żarzącymi się pierścieniami i płomykami. */
+    private static void fireHorns(Pen p, Look l) {
+        double s = l.scale;
+        int n = 12;
+        for (int side = -1; side <= 1; side += 2) {
+            double[][] spine = new double[n + 1][];
+            for (int i = 0; i <= n; i++) {
+                double t = i / (double) n;
+                spine[i] = new double[]{side * (0.19 + Math.sin(t * 2.6) * 0.22 * s), -0.46 - (t * t * 0.46 + t * 0.06) * s, -0.04 + Math.sin(t * 3.14) * 0.20 * s - t * 0.12 * s};
+            }
+            for (int i = 0; i < n; i++) {
+                double t = i / (double) n, w = 0.11 * s * (1 - t) + 0.014;
+                double[] a = spine[i], b = spine[i + 1];
+                int col = Fx3D.blend(0x3A0C06, l.color, Math.pow(t, 1.3));
+                col = Fx3D.blend(col, 0xFFE27A, Math.max(0, (t - 0.7) / 0.3));
+                p.line(a[0], a[1], a[2], b[0], b[1], b[2], w, 0xFF000000 | col);
+                if (i % 3 == 1) p.line(a[0], a[1], a[2], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w * 1.18, l.c(0.85, t));
+                p.line(a[0], a[1], a[2], b[0], b[1], b[2], w * 2.2, l.c(0.14 * l.glow, t));
+            }
+            for (int i = 0; i < 5; i++) {
+                double[] a = spine[4 + i * 2];
+                double f = (l.time * 1.6 * Math.max(0.3, l.motion) + i * 0.37) % 1.0;
+                double x = a[0] + Math.sin(l.time * 9 + i) * 0.02, y = a[1] - 0.04 - f * 0.18;
+                p.line(x, y + 0.06, a[2], x, y, a[2], 0.05 * (1 - f) + 0.008, l.c(0.8 * (1 - f), f));
+                p.line(x, y + 0.04, a[2], x, y + 0.01, a[2], 0.025 * (1 - f), ((int) (220 * (1 - f)) << 24) | 0xFFD060);
+            }
         }
     }
 

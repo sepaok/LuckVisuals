@@ -56,7 +56,6 @@ public final class HudRenderer {
         HudNew.frame(mc);
         float partial = delta.getGameTimeDeltaPartialTick(true);
         Shark.render(g, mc); // rysowany w niezeskalowanym układzie ekranu
-        pl.sepaok.luckvisuals.fx.KillShow.render(g, mc);
         pl.sepaok.luckvisuals.fx.World3D.render(g, mc, partial);
         if (Modules.TARGET_HEALTH.on()) HudMore.targetHealth(g, mc, partial);
         if (Modules.LYRICS.on()) pl.sepaok.luckvisuals.fx.Lyrics.renderWorld(g, mc);

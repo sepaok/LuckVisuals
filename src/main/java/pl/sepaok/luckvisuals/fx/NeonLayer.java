@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 
 /** Neonowe kosmetyki przypięte do modelu gracza: zasłaniane przez bloki i ciało, widoczne też w podglądzie w menu. */
 public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-    private static final Identifier WHITE = Identifier.fromNamespaceAndPath("luckvisuals", "white");
+    static final Identifier WHITE = Identifier.fromNamespaceAndPath("luckvisuals", "white");
     private static boolean whiteReady;
 
     private NeonLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
@@ -37,7 +37,7 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         });
     }
 
-    private static void ensureWhite() {
+    static void ensureWhite() {
         if (whiteReady) return;
         DynamicTexture tex = new DynamicTexture(() -> "luckvisuals white", 4, 4, true);
         NativeImage img = tex.getPixels();
@@ -75,7 +75,7 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         int back = m.m("back").index, head = m.m("head").index, face = m.m("face").index,
                 arms = m.m("arms").index, feet = m.m("feet").index, aura = m.m("aura").index;
         if (back > 0) part(pose, nodes, model.body, p -> NeonShapes.back(p, back, main));
-        if (head > 0 && !Modules.HEADLESS.on() || head == 1 || head == 2) part(pose, nodes, model.head, p -> NeonShapes.head(p, head, second));
+        if (head > 0 && !Modules.HEADLESS.on() || head == 1 || head == 2 || head >= 7) part(pose, nodes, model.head, p -> NeonShapes.head(p, head, second));
         if (face > 0 && !Modules.HEADLESS.on()) part(pose, nodes, model.head, p -> NeonShapes.face(p, face, second));
         if (arms > 0) {
             part(pose, nodes, model.rightArm, p -> NeonShapes.arm(p, arms, -1, second));

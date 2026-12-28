@@ -8,7 +8,9 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.sepaok.luckvisuals.fx.KillShow;
@@ -18,7 +20,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import pl.sepaok.luckvisuals.fx.SkinFx;
 
 @Mixin(LivingEntityRenderer.class)
-public class LivingEntityRendererMixin {
+public abstract class LivingEntityRendererMixin {
+    @Shadow public abstract Identifier getTextureLocation(LivingEntityRenderState state);
+
     @Inject(method = "getRenderType(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/rendertype/RenderType;", at = @At("HEAD"), cancellable = true)
     private void luckvisuals$glowSkin(LivingEntityRenderState state, boolean visible, boolean translucent, boolean glowing, CallbackInfoReturnable<RenderType> cir) {
         if (visible && state instanceof AvatarRenderState avatar && SkinFx.active() && SkinFx.local(avatar))
@@ -31,7 +35,10 @@ public class LivingEntityRendererMixin {
 
     @Inject(method = SUBMIT, at = @At("HEAD"))
     private void luckvisuals$killStart(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera, CallbackInfo ci) {
-        luckvisuals$moved = KillShow.transform(state, pose);
+        luckvisuals$moved = KillShow.matches(state);
+        if (!luckvisuals$moved) return;
+        KillShow.capture(state, getTextureLocation(state));
+        KillShow.transform(state, pose);
     }
 
     @Inject(method = SUBMIT, at = @At("RETURN"))
