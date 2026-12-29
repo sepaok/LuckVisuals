@@ -16,6 +16,16 @@ public final class Poses {
 
     private static double mix(double a, double b, double k) { return a + (b - a) * k; }
 
+    /** Czas w cyklu palenia [s]; ujemny, dopóki joint nie jest jeszcze przy ustach. */
+    public static double puff(double t) { return t < 1.7 ? -1 : (t - 1.7) % 4.5; }
+
+    /** 1 = ręka przy ustach, 0 = opuszczona do klatki. */
+    public static double atMouth(double t) {
+        double c = puff(t);
+        if (c < 0) return smooth((t - 1.1) / 0.6);
+        return 1 - smooth((c - 1.8) / 0.5) * (1 - smooth((c - 4.0) / 0.5));
+    }
+
     public static void apply(int id, double t, float[][] p) {
         double in = smooth(t / 0.3);
         switch (id) {
@@ -101,6 +111,25 @@ public final class Poses {
                 p[BODY][RY] = (float) (0.22 * wig * in);
                 p[HEAD][RZ] = (float) (0.16 * Math.sin(t * 5.5) * in);
                 p[HEAD][RX] = (float) (-0.12 * sink * in);
+            }
+            case Emotes.JOINT -> { // sięga do kieszeni, wyjmuje, zaciąga się i wypuszcza dym
+                if (t < 1.1) {
+                    double reach = smooth(t / 0.45), dig = Math.sin(t * 16) * 0.05 * reach;
+                    rot(p[RARM], 0.22 * reach + dig, 0, 0.1 * reach);
+                    rot(p[HEAD], 0.32 * reach, -0.3 * reach, 0);
+                } else {
+                    double m = atMouth(t), from = smooth((t - 1.1) / 0.6);
+                    double low = smooth((t - 1.7) / 0.1);
+                    double rx = mix(mix(0.22, -2.15, from), mix(-0.85, -2.15, m), low);
+                    double ry = mix(-0.5 * from, mix(-0.15, -0.5, m), low);
+                    rot(p[RARM], rx, ry, 0.1 * (1 - from));
+                    double c = puff(t), out = c < 0 ? 0 : smooth((c - 2.3) / 0.4) * (1 - smooth((c - 3.7) / 0.4));
+                    rot(p[HEAD], mix(0.32 * (1 - from), -0.22, out), -0.3 * (1 - from), 0.05 * Math.sin(t * 1.3));
+                }
+                rot(p[LARM], 0.08, 0, -0.07);
+                p[BODY][RY] = (float) (0.05 * Math.sin(t * 1.1));
+                rot(p[RLEG], 0, 0, 0.07);
+                rot(p[LLEG], 0, 0, -0.07);
             }
             default -> {}
         }

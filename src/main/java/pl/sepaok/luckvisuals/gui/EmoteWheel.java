@@ -107,6 +107,14 @@ public class EmoteWheel extends Screen {
                 line(q, hx, hy, x + side * 10 * s, y + 12 * s, w, c);
                 line(q, x + side * 10 * s, y + 12 * s, x + side * 9 * s, y + 21 * s, w, c);
             }
+        } else if (id == Emotes.JOINT) {
+            line(q, x, neck + 2 * s, x - 9 * s, neck + 2 * s, w, c);
+            line(q, x - 9 * s, neck + 2 * s, x - 3 * s, neck - 6 * s, w, c);
+            line(q, x + 3 * s, neck - 5 * s, x + 14 * s, neck - 7 * s, w * 0.7f, c);
+            for (int i = 0; i < 3; i++) line(q, x + (15 + i * 2) * s + k, neck - (11 + i * 5) * s, x + (18 + i * 2) * s + k, neck - (11 + i * 5) * s, (3 + i) * s, c);
+            line(q, x, neck + 2 * s, x + 7 * s, y + 9 * s, w, c);
+            line(q, hx, hy, x - 4 * s, y + 21 * s, w, c);
+            line(q, hx, hy, x + 4 * s, y + 21 * s, w, c);
         } else {
             line(q, nx, ny + 2 * s, x + 8 * s, y + 9 * s, w, c);
             line(q, hx, hy, x + 5 * s, y + 12 * s, w, c);

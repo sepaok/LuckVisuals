@@ -19,8 +19,8 @@ import pl.sepaok.luckvisuals.module.Modules;
 public final class Emotes {
     private Emotes() {}
 
-    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk", "Floss", "Griddy", "Scuba"};
-    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3, FLOSS = 4, GRIDDY = 5, SCUBA = 6;
+    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk", "Floss", "Griddy", "Scuba", "Joint"};
+    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3, FLOSS = 4, GRIDDY = 5, SCUBA = 6, JOINT = 7;
 
     private static int current = -1;
     private static long start;
@@ -29,6 +29,8 @@ public final class Emotes {
     private static CameraType before;
 
     public static int current() { return current; }
+
+    public static double seconds() { return time(); }
 
     public static void play(int id) {
         Minecraft mc = Minecraft.getInstance();

@@ -17,6 +17,9 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import pl.sepaok.luckvisuals.Palette;
+import pl.sepaok.luckvisuals.emote.Emotes;
+import pl.sepaok.luckvisuals.emote.JointProp;
+import pl.sepaok.luckvisuals.emote.Poses;
 import pl.sepaok.luckvisuals.module.Module;
 import pl.sepaok.luckvisuals.module.Modules;
 
@@ -66,7 +69,9 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector nodes, int light, AvatarRenderState state, float yRot, float xRot) {
         Module m = Modules.NEON;
-        if (!m.on() || state.isInvisible || !SkinFx.local(state)) return;
+        if (state.isInvisible || !SkinFx.local(state)) return;
+        if (Emotes.current() == Emotes.JOINT) smoking(pose, nodes);
+        if (!m.on()) return;
         ensureWhite();
         PlayerModel model = getParentModel();
         NeonShapes.Look main = look(false), second = look(true);
@@ -86,6 +91,32 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
             part(pose, nodes, model.leftLeg, p -> NeonShapes.leg(p, feet, 1, second));
         }
         if (aura > 0) part(pose, nodes, null, p -> NeonShapes.aura(p, aura, main));
+    }
+
+    /** Joint w dłoni albo w ustach oraz dym. */
+    private void smoking(PoseStack pose, SubmitNodeCollector nodes) {
+        double t = Emotes.seconds();
+        if (t < 0.8) return; // jeszcze w kieszeni
+        ensureWhite();
+        PlayerModel model = getParentModel();
+        var type = RenderTypes.entityTranslucentEmissive(WHITE);
+        double c = Poses.puff(t), glow = c >= 0 && c < 1.8 ? Math.sin(c / 1.8 * Math.PI) : 0.15;
+        boolean lips = c >= 0 && Poses.atMouth(t) > 0.9;
+        double[] from = lips ? new double[]{-0.2, -2.0, -4.2} : new double[]{-1, 9.6, -1.8};
+        double[] tip = lips ? new double[]{-1.3, -2.6, -9.0} : new double[]{-1, 9.6, -6.8};
+        pose.pushPose();
+        (lips ? model.head : model.rightArm).translateAndRotate(pose);
+        nodes.submitCustomGeometry(pose, type, (entry, buffer) -> {
+            JointProp.joint(entry, buffer, from, tip, glow);
+            if (lips) JointProp.wisp(entry, buffer, tip, t);
+        });
+        pose.popPose();
+        if (c >= 2.4) {
+            pose.pushPose();
+            model.head.translateAndRotate(pose);
+            nodes.submitCustomGeometry(pose, type, (entry, buffer) -> JointProp.exhale(entry, buffer, c));
+            pose.popPose();
+        }
     }
 
     private static void part(PoseStack pose, SubmitNodeCollector nodes, ModelPart part, Consumer<NeonShapes.Pen> draw) {
