@@ -112,26 +112,66 @@ public final class KillGeo {
             {0.14, 0.06, 0.32, 0.34}, {0.20, -0.34, 0.38, -0.05}, {-0.20, 0.46, -0.08, 0.64}, {0.04, 0.46, 0.16, 0.64},
             {-0.20, -0.64, -0.08, -0.46}, {0.04, -0.64, 0.16, -0.46}};
 
-    public void bitcoin(double t, double sc, long seed) {
+    public static final String[] COINS = {"Bitcoin ₿", "Solana ◎", "Litecoin Ł", "Ethereum Ξ", "Tron TRX"};
+    /** Kolor monety: środek, brzeg środka, rowek, rant, obrys znaku. */
+    private static final int[][] TINT = {
+            {0xF7931A, 0xE57F0C, 0xA85F08, 0xFFD46A, 0x6E3A00}, {0x8A4DF0, 0x5C2BC0, 0x35157A, 0x55F0C0, 0x23094F},
+            {0xA9B8CC, 0x7F90A8, 0x55657C, 0xE8EEF6, 0x2E3A4C}, {0x6A84EE, 0x4258BC, 0x2A3A86, 0xB8C6FF, 0x172252},
+            {0xE8333F, 0xBC1420, 0x7C0812, 0xFF9AA0, 0x45040A}};
+
+    public static int coinColor(int coin) { return TINT[coin][0]; }
+
+    /** Znak waluty z grubych kresek {x1, y1, x2, y2, grubość} w jednostkach promienia. */
+    private static final double[][][] GLYPHS = {
+            null, null,
+            {{-0.12, 0.54, -0.28, -0.42, 0.17}, {-0.34, -0.42, 0.38, -0.42, 0.17}, {-0.46, -0.08, 0.14, 0.18, 0.12}},
+            {{-0.36, 0.38, 0.36, 0.38, 0.15}, {-0.28, 0.0, 0.28, 0.0, 0.15}, {-0.36, -0.38, 0.36, -0.38, 0.15}},
+            {{-0.66, 0.24, -0.28, 0.24, 0.09}, {-0.47, 0.24, -0.47, -0.28, 0.09},
+             {-0.14, 0.24, -0.14, -0.28, 0.09}, {-0.14, 0.24, 0.12, 0.24, 0.09}, {0.12, 0.24, 0.12, 0.0, 0.09}, {0.12, 0.0, -0.14, 0.0, 0.09}, {-0.06, 0.0, 0.15, -0.28, 0.09},
+             {0.30, 0.24, 0.64, -0.28, 0.09}, {0.64, 0.24, 0.30, -0.28, 0.09}}};
+
+    private void stroke(Xf f, double r, double[] s, double grow, double z0, double z1, int rgb) {
+        double dx = s[2] - s[0], dy = s[3] - s[1], len = Math.hypot(dx, dy), h = s[4] / 2 + grow;
+        Xf at = f.t((s[0] + s[2]) / 2 * r, (s[1] + s[3]) / 2 * r, 0).rz(Math.atan2(dy, dx));
+        box(SOLID, at, -(len / 2 + h) * r, -h * r, z0, (len / 2 + h) * r, h * r, z1, rgb, 1);
+    }
+
+    private void glyph(Xf s, int coin, double r, double th, double sc) {
+        int dark = TINT[coin][4], light = 0xFFFDF4;
+        if (coin == 0) {
+            Xf sign = s.rz(-0.22); // znak pochylony
+            for (double[] k : BARS)
+                box(SOLID, sign, (k[0] - 0.05) * r, (k[1] - 0.05) * r, th, (k[2] + 0.05) * r, (k[3] + 0.05) * r, th + 0.03 * sc, dark, 1);
+            for (double[] k : BARS)
+                box(SOLID, sign, k[0] * r, k[1] * r, th, k[2] * r, k[3] * r, th + 0.10 * sc, light, 1);
+        } else if (coin == 1) { // ◎
+            annulus(SOLID, s, r * 0.33, r * 0.58, th + 0.03 * sc, 0xFF000000 | dark, 0xFF000000 | dark, 36, 0, Math.PI * 2);
+            annulus(SOLID, s, r * 0.38, r * 0.53, th + 0.10 * sc, 0xFF000000 | light, 0xFF000000 | light, 36, 0, Math.PI * 2);
+            annulus(SOLID, s, 0, r * 0.23, th + 0.03 * sc, 0xFF000000 | dark, 0xFF000000 | dark, 28, 0, Math.PI * 2);
+            annulus(SOLID, s, 0, r * 0.18, th + 0.10 * sc, 0xFF000000 | light, 0xFF000000 | light, 28, 0, Math.PI * 2);
+        } else {
+            for (double[] k : GLYPHS[coin]) stroke(s, r, k, 0.045, th, th + 0.03 * sc, dark);
+            for (double[] k : GLYPHS[coin]) stroke(s, r, k, 0, th, th + 0.10 * sc, light);
+        }
+    }
+
+    public void coin(double t, double sc, long seed, int coin) {
+        int[] tint = TINT[coin];
         double r = 1.45 * sc, th = 0.18 * sc, fall = clamp(t / 0.45), sink = smooth((t - 2.6) / 0.5) * r * 1.9;
         // stoi na sztorc przodem do kamery, lekko odchylona i wbita w ziemię
         Xf f = Xf.id().t(0, 0.82 * r + (1 - fall * fall) * 16 - sink, 0).ry((1 - fall) * (1 - fall) * 9).rx(-0.16);
         int seg = 36;
         for (int i = 0; i < seg; i++) {
             double a = i * Math.PI * 2 / seg, b = (i + 1) * Math.PI * 2 / seg;
-            flat(SOLID, f, argb(shade(0xC9800F, 0.75 + 0.3 * Math.sin(a + 0.7) + (i % 2) * 0.12), 1),
+            flat(SOLID, f, argb(shade(tint[1], 0.75 + 0.3 * Math.sin(a + 0.7) + (i % 2) * 0.12), 1),
                     Math.cos(a) * r, Math.sin(a) * r, th, Math.cos(b) * r, Math.sin(b) * r, th, Math.cos(b) * r, Math.sin(b) * r, -th, Math.cos(a) * r, Math.sin(a) * r, -th);
         }
         for (int side = 0; side < 2; side++) {
             Xf s = side == 0 ? f : f.ry(Math.PI);
-            annulus(SOLID, s, 0, r * 0.82, th, argb(0xF7931A, 1), argb(0xE57F0C, 1), seg, 0, Math.PI * 2);
-            annulus(SOLID, s, r * 0.82, r * 0.89, th, argb(0xA85F08, 1), argb(0xA85F08, 1), seg, 0, Math.PI * 2);
-            annulus(SOLID, s, r * 0.89, r, th, argb(0xFFD46A, 1), argb(0xF2A52A, 1), seg, 0, Math.PI * 2);
-            Xf sign = s.rz(-0.22); // znak pochylony jak w logo
-            for (double[] k : BARS) // ciemny obrys, potem biały znak (większy odstęp, żeby nic nie migało)
-                box(SOLID, sign, (k[0] - 0.05) * r, (k[1] - 0.05) * r, th, (k[2] + 0.05) * r, (k[3] + 0.05) * r, th + 0.03 * sc, 0x6E3A00, 1);
-            for (double[] k : BARS)
-                box(SOLID, sign, k[0] * r, k[1] * r, th, k[2] * r, k[3] * r, th + 0.10 * sc, 0xFFFDF4, 1);
+            annulus(SOLID, s, 0, r * 0.82, th, argb(tint[0], 1), argb(tint[1], 1), seg, 0, Math.PI * 2);
+            annulus(SOLID, s, r * 0.82, r * 0.89, th, argb(tint[2], 1), argb(tint[2], 1), seg, 0, Math.PI * 2);
+            annulus(SOLID, s, r * 0.89, r, th, argb(tint[3], 1), argb(tint[3], 1), seg, 0, Math.PI * 2);
+            glyph(s, coin, r, th, sc);
         }
         if (fall < 1) return;
         double k = t - 0.45;
@@ -149,7 +189,7 @@ public final class KillGeo {
             double y = up * k - 6 * k * k;
             if (y < 0) continue;
             double d = r * 0.7 + speed * k;
-            box(SOLID, Xf.id().t(Math.cos(a) * d, y, Math.sin(a) * d).rx(k * 9 + i).ry(i), -s, -s, -s, s, s, s, i % 3 == 0 ? 0xF7A81B : 0x6B5338, 1);
+            box(SOLID, Xf.id().t(Math.cos(a) * d, y, Math.sin(a) * d).rx(k * 9 + i).ry(i), -s, -s, -s, s, s, s, i % 3 == 0 ? tint[0] : 0x6B5338, 1);
         }
     }
 
@@ -448,6 +488,74 @@ public final class KillGeo {
                 stump(neck, 8, 4);
                 bone(neck, 4.2);
             }
+        }
+    }
+
+    // ───────── wielka pięść ─────────
+    public static final double HIT = 0.38;
+
+    /** Własna kamienna pięść z zielonymi kryształami; kierunek uderzenia +x. */
+    private void fist(Xf f) {
+        int stone = 0x4A5358, iron = 0x2A3034, gem = 0x2FE08A;
+        box(SOLID, f, -0.85, -0.72, -0.62, 0.3, 0.72, 0.62, stone, 1);
+        for (int i = 0; i < 4; i++) { // zaciśnięte palce
+            double y = 0.36 - i * 0.36;
+            box(SOLID, f, 0.3, y + 0.02, -0.66, 0.82, y + 0.34, 0.5, i % 2 == 0 ? stone : 0x586167, 1);
+            box(SOLID, f, 0.82, y + 0.1, -0.5, 0.95, y + 0.26, -0.18, gem, 1);
+            box(GLOW, f, 0.82, y + 0.04, -0.58, 1.05, y + 0.32, -0.1, gem, 0.25);
+        }
+        box(SOLID, f.t(0.1, -0.35, 0.7).rz(0.25), -0.55, -0.24, -0.18, 0.55, 0.24, 0.18, 0x586167, 1); // kciuk
+        box(SOLID, f, -0.45, -0.2, 0.62, -0.05, 0.2, 0.7, gem, 1);
+        box(SOLID, f, -1.25, -0.8, -0.7, -0.8, 0.8, 0.7, iron, 1);
+        box(SOLID, f, -1.12, -0.83, -0.73, -0.98, 0.83, 0.73, gem, 1);
+        box(SOLID, f, -3.4, -0.55, -0.48, -1.25, 0.55, 0.48, stone, 1);
+        for (int i = 0; i < 3; i++) box(SOLID, f, -1.8 - i * 0.6, -0.6, -0.53, -1.62 - i * 0.6, 0.6, 0.53, iron, 1);
+    }
+
+    /** Pięść wpada z lewej i wybija ofiarę w prawo; ciało ląduje, leży i po chwili znika. */
+    public void punch(double t, double sc, Body b, double facing) {
+        Part[] q = parts(b);
+        double k = Math.max(0, t - HIT), land = 0.78, air = Math.min(k, land);
+        double slide = smooth((k - land) / 0.5);
+        double x = 8.5 * air + slide * 0.9, center = b.height() / 32.0;
+        double y = k < land ? 16 * center * (1 - k / land) + 4 * center * (k / land) + 9.0 * air * (land - air) : 4 * center;
+        double vanish = smooth((t - 3.1) / 0.6), size = center * sc * (1 - vanish);
+        double turn = -(air / land) * (Math.PI * 2 + Math.PI / 2);
+        if (size > 0.0005) {
+            Xf root = Xf.id().t(x, y - vanish * 0.3, 0).rz(turn).ry(facing).s(size).t(0, -16, 0);
+            double flail = k > 0 && k < land ? Math.sin(k * 22) : 0, spread = smooth(k / 0.2);
+            piece(b, root.t(0, 28, 0), q[0], 0, 8);
+            piece(b, root.t(0, 18, 0), q[1], 0, 12);
+            double lx = q[2].w / 2.0;
+            for (int i = 0; i < 2; i++) {
+                int side = i == 0 ? -1 : 1;
+                Xf arm = root.t(side * (4 + lx), 22, 0).rz(side * (1.9 * spread + 0.5 * flail)).rx(0.5 * flail * side).t(0, -4, 0);
+                piece(b, arm, q[2 + i], 0, 12);
+                Xf leg = root.t(side * 2, 12, 0).rz(side * (0.45 * spread + 0.25 * flail)).rx(-0.6 * flail * side).t(0, -6, 0);
+                piece(b, leg, q[4 + i], 0, 12);
+            }
+        }
+        double in = clamp(t / HIT), after = smooth((t - HIT) / 0.22), leave = smooth((t - 0.9) / 0.6);
+        double fx = -9 + in * in * 8.2 + after * 1.5 - leave * 6, fs = 0.95 * sc * (1 - leave);
+        if (fs > 0.01) {
+            Xf f = Xf.id().t(fx - 0.2, 1.1 * sc + leave * 2.2, 0).rz(0.08 - 0.08 * in).s(fs);
+            fist(f);
+            if (t < HIT + 0.1)
+                for (int i = 0; i < 7; i++) {
+                    double ly = -0.75 + i * 0.25, lz = (i % 3 - 1) * 0.5;
+                    line(GLOW, f, -3.6 - (i % 3) * 0.5, ly, lz, -5.4 - (i % 2), ly, lz, 0.05, argb(0xD8FFEA, 0.75 * in));
+                }
+        }
+        if (k <= 0) return;
+        if (k < 0.3) { // błysk i fala uderzenia
+            double a = 1 - k / 0.3;
+            Xf f = Xf.id().t(0, 1.1 * sc, 0.45);
+            annulus(GLOW, f, 0, 0.5 + k * 3, 0, argb(0xFFFFFF, a), argb(0x7DFFC0, 0), 32, 0, Math.PI * 2);
+            annulus(GLOW, f.ry(Math.PI / 2.4), k * 7, k * 7 + 0.3, 0, argb(0xFFFFFF, 0), argb(0xC8FFE4, a), 36, 0, Math.PI * 2);
+        }
+        if (k > land && k < land + 0.6) {
+            double a = (k - land) / 0.6;
+            ground(GLOW, a * 1.6, a * 2.2 + 0.2, 0.05, argb(0xD9C9A8, 0), argb(0xD9C9A8, 0.7 * (1 - a)));
         }
     }
 }

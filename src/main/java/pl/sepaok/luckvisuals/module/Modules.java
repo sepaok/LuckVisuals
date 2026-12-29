@@ -301,8 +301,9 @@ public final class Modules {
             .mode("anim", "Znikanie (powiadomienia itp.)", 1, pl.sepaok.luckvisuals.fx.TextFx.NAMES)
             .num("time", "Czas znikania [s]", 0.8, 0.2, 2.0, 0.1);
 
-    public static final Module KILL_ANIM = m("kill_anim", "Kill Animation", Category.COMBAT, "Bitcoin, UFO, czarna dziura, nagrobek albo łamanie ciała po zabójstwie.", true)
+    public static final Module KILL_ANIM = m("kill_anim", "Kill Animation", Category.COMBAT, "Moneta, UFO, czarna dziura, nagrobek, łamanie ciała albo wielka pięść.", true)
             .mode("style", "Animacja", 0, pl.sepaok.luckvisuals.fx.KillShow.NAMES)
+            .mode("coin", "Jaka moneta", 0, pl.sepaok.luckvisuals.fx.KillGeo.COINS)
             .num("scale", "Rozmiar", 1.0, 0.5, 2.0, 0.1).bool("only", "Wyłącz rekina, duszka i wybuch", true)
             .bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);
     public static final Module EMOTES = m("emotes", "Emotki", Category.COSMETICS, "Koło emotek pod klawiszem B (zmienisz w Sterowaniu). Widzisz je tylko ty.", true)

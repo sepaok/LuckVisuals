@@ -270,7 +270,7 @@ public class DeckScreen extends Screen {
             g.drawString(font, "✕", px + panel - 16, y + 8, hov(mx, my, px + panel - 22, y + 2, 20, 18) ? Theme.TEXT : Theme.TEXT_DIM, false);
             hit(px + panel - 22, y + 2, 20, 18, K.CLOSE, sel, null, 0);
             g.fill(px + 8, y + 22, px + panel - 8, y + 23, Theme.accentSoft(0x33));
-            scrollSettings(g, mx, my, sel, sel.settings, px, y + 26, panel, h - 30);
+            scrollSettings(g, mx, my, sel, shown(sel), px, y + 26, panel, h - 30);
         }
     }
 
@@ -293,6 +293,16 @@ public class DeckScreen extends Screen {
             switchDraw(g, x + w - 32, y + 6, on);
             hit(x + w - 36, y + 2, 34, 18, K.TOGGLE, m, null, 0);
         }
+    }
+
+    /** Wybór monety pokazujemy tylko przy animacji „Coin” (albo losowej). */
+    private static List<Setting> shown(Module m) {
+        if (m != Modules.KILL_ANIM) return m.settings;
+        int style = m.m("style").index;
+        if (style == 0 || style == m.m("style").options.length - 1) return m.settings;
+        List<Setting> out = new ArrayList<>(m.settings);
+        out.remove(m.m("coin"));
+        return out;
     }
 
     private void scrollSettings(GuiGraphics g, int mx, int my, Module m, List<Setting> list, int x, int y, int w, int h) {

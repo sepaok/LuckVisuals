@@ -30,15 +30,15 @@ import java.util.Random;
 public final class KillShow {
     private KillShow() {}
 
-    public static final String[] NAMES = {"Bitcoin", "UFO", "Czarna dziura", "Nagrobek", "Rozpad", "Połamanie", "Losowo"};
-    private static final double[] LIFE = {3.1, 2.0, 2.15, 4.0, 3.5, 3.5};
+    public static final String[] NAMES = {"Coin", "UFO", "Czarna dziura", "Nagrobek", "Rozpad", "Połamanie", "Wielka pięść", "Losowo"};
+    private static final double[] LIFE = {3.1, 2.0, 2.15, 4.0, 3.5, 3.5, 3.8};
     private static final Random R = new Random();
 
     private static int kind = -1;
     private static long start;
     private static double ax, ay, az, height, yaw;
     private static boolean yawSet, hit;
-    private static int cracks;
+    private static int cracks, coin;
     private static String victim = "";
 
     private static Identifier skin;
@@ -55,6 +55,7 @@ public final class KillShow {
         int pick = m.m("style").index;
         kind = pick >= LIFE.length ? R.nextInt(LIFE.length) : pick;
         start = System.currentTimeMillis();
+        coin = m.m("coin").index;
         ax = e.getX(); ay = e.getY(); az = e.getZ();
         height = e.getBbHeight();
         victim = e.getName().getString();
@@ -127,7 +128,7 @@ public final class KillShow {
 
     private static void events(double t, double sc) {
         if (kind == 0 && !hit && t >= 0.45) {
-            impact(0xF7A81B, 7 * sc);
+            impact(KillGeo.coinColor(coin), 7 * sc);
             sound(SoundEvents.ANVIL_LAND, 0.55f);
             sound(SoundEvents.GENERIC_EXPLODE, 0.7f);
         }
@@ -138,6 +139,11 @@ public final class KillShow {
             impact(0xE8E0C8, 3.0 * sc);
             sound(SoundEvents.BONE_BLOCK_BREAK, 0.6f);
             sound(SoundEvents.SKELETON_HURT, 0.8f);
+        }
+        if (kind == 6 && !hit && t >= KillGeo.HIT) {
+            impact(0x2FE08A, 3.5 * sc);
+            sound(SoundEvents.GENERIC_EXPLODE, 1.3f);
+            sound(SoundEvents.ANVIL_LAND, 0.6f);
         }
         if (kind == 5) {
             while (cracks < KillGeo.CRACKS.length && t > KillGeo.CRACKS[cracks]) sound(SoundEvents.BONE_BLOCK_BREAK, 0.75f + 0.08f * cracks++);
@@ -156,12 +162,12 @@ public final class KillShow {
         Vec3 cam = context.worldState().cameraRenderState.pos;
         double toCamera = Math.atan2(cam.x - ax, cam.z - az);
         if (!yawSet) { yawSet = true; yaw = toCamera; } // kierunek zamrożony w chwili zabójstwa
-        double turn = kind == 2 ? toCamera : kind >= 4 ? bodyYaw : yaw;
+        double turn = kind == 2 ? toCamera : kind == 4 || kind == 5 ? bodyYaw : yaw;
 
         List<Quad> quads = new ArrayList<>();
         KillGeo geo = new KillGeo((layer, xyz, argb, uv) -> quads.add(new Quad(layer, xyz, argb, uv)));
         switch (kind) {
-            case 0 -> geo.bitcoin(t, sc, start);
+            case 0 -> geo.coin(t, sc, start, coin);
             case 1 -> geo.ufo(t, sc);
             case 2 -> geo.blackHole(t, sc, Math.atan2(cam.y - (ay + KillGeo.HOLE_Y), Math.hypot(cam.x - ax, cam.z - az)), start);
             case 3 -> geo.grave(t, sc);
@@ -169,7 +175,8 @@ public final class KillShow {
                 if (skin == null && t < 0.3) return;
                 KillGeo.Body body = new KillGeo.Body(height, textured && skin != null, texHeight, skeleton);
                 if (kind == 4) geo.shatter(t, sc, body, start);
-                else geo.snap(t, sc, body, start);
+                else if (kind == 5) geo.snap(t, sc, body, start);
+                else geo.punch(t, sc, body, bodyYaw - yaw);
             }
         }
 
