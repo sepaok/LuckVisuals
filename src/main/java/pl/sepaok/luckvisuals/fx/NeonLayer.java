@@ -28,7 +28,7 @@ import java.util.function.Consumer;
 
 /** Neonowe kosmetyki przypięte do modelu gracza: zasłaniane przez bloki i ciało, widoczne też w podglądzie w menu. */
 public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-    static final Identifier WHITE = Identifier.fromNamespaceAndPath("luckvisuals", "white");
+    public static final Identifier WHITE = Identifier.fromNamespaceAndPath("luckvisuals", "white");
     private static boolean whiteReady;
 
     private NeonLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
@@ -41,7 +41,7 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         });
     }
 
-    static void ensureWhite() {
+    public static void ensureWhite() {
         if (whiteReady) return;
         DynamicTexture tex = new DynamicTexture(() -> "luckvisuals white", 4, 4, true);
         NativeImage img = tex.getPixels();
