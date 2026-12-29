@@ -14,7 +14,8 @@ public final class KnifeGeo {
 
     public static final String[] KNIVES = {"Karambit", "Motylkowy", "Bagnet", "Flip", "Sztylet"};
     public static final String[] FINISHES = {"Ruby", "Sapphire", "Emerald", "Black Pearl", "Bright Water", "Fade",
-            "Marble Fade", "Doppler", "Tiger Tooth", "Stal"};
+            "Marble Fade", "Doppler", "Tiger Tooth", "Stal",
+            "Crimson", "Lore", "Autotronic"};
     public static final int KARAMBIT = 0, BUTTERFLY = 1, BAYONET = 2, FLIP = 3, STILETTO = 4;
 
     public static final class Tri {
@@ -76,13 +77,27 @@ public final class KnifeGeo {
             case 6 -> ramp(0.5 + 0.55 * Math.sin(x * 0.62 + 1.4 * Math.sin(y * 1.4) - 0.6), 0x1d3fd1, 0x2f6fe8, 0xf4d03a, 0xf08a24, 0xd91e2e);
             case 7 -> ramp(0.5 + 0.5 * Math.sin(x * 0.55 + 2.4 * Math.sin(y * 1.1 + x * 0.3)), 0x0b0716, 0x2a0f6b, 0x8a1fa8, 0xff3fae, 0x3050d8);
             case 8 -> mix(0xf5a81c, 0x3a1c03, Math.pow(Math.abs(Math.sin(x * 2.6 + y * 1.1 + 1.3 * Math.sin(y * 3.1))), 6));
+            case 10 -> { // czerwień z czarną pajęczyną wokół środka na ostrzu
+                double dx = x - 4.2, dy = y - 0.2, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+                double spoke = Math.abs(Math.sin(a * 4)) * r, ring = Math.abs(((r + 0.22 * Math.abs(Math.sin(a * 4))) % 1.5) - 0.75);
+                yield spoke < 0.2 || ring > 0.6 ? 0x120306 : ramp(0.5 + 0.4 * swirl, 0x6e0712, 0xb3101f, 0xd6202c);
+            }
+            case 11 -> { // złoto z ciemnozielonymi ornamentami
+                double v = Math.sin(x * 2.1 + 1.6 * Math.sin(y * 3.2)) * Math.sin(y * 2.7 + 1.4 * Math.sin(x * 1.3));
+                yield Math.abs(v) < 0.16 ? 0x2c3d12 : v < -0.5 ? 0x6b5410 : ramp(0.5 + 0.45 * swirl, 0x9a7416, 0xd9aa2b, 0xf7dc73);
+            }
+            case 12 -> { // czerwony lakier przechodzący w ciemną siatkę z chromem
+                if (y > 0.12 + 0.18 * Math.sin(x * 1.1)) yield ramp(0.55 + 0.4 * swirl, 0x5c060c, 0xc41420, 0xf0424a);
+                double u = Math.abs(((x + y) % 0.95 + 0.95) % 0.95 - 0.475), w = Math.abs(((x - y) % 0.95 + 0.95) % 0.95 - 0.475);
+                yield u < 0.13 || w < 0.13 ? 0xaeb8c0 : 0x16181d;
+            }
             default -> ramp(0.5 + y * 0.35, 0x77838a, 0xaab4ba, 0xdfe6ea);
         };
     }
 
     /** Kolor wstawek na rękojeści. */
     public static int accent(int f) {
-        return new int[]{0xd4153a, 0x1f66f0, 0x10b863, 0x4b2a86, 0x2aa7d8, 0xe0487a, 0xf08a24, 0x9b2bd0, 0xf5a81c, 0x8a969e}[f];
+        return new int[]{0xd4153a, 0x1f66f0, 0x10b863, 0x4b2a86, 0x2aa7d8, 0xe0487a, 0xf08a24, 0x9b2bd0, 0xf5a81c, 0x8a969e, 0xc8121f, 0xd9aa2b, 0xe0262f}[f];
     }
 
     private interface Paint { int at(double x, double y); }
@@ -194,7 +209,7 @@ public final class KnifeGeo {
         private void face(double[] a, double[] b, double[] c, Paint p, double gloss, int depth) {
             double ab = Math.hypot(a[0] - b[0], a[1] - b[1]), bc = Math.hypot(b[0] - c[0], b[1] - c[1]), ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
             double m = Math.max(ab, Math.max(bc, ca));
-            if (m < 0.55 || depth > 7) { tri(a, b, c, p, gloss); return; }
+            if (m < (fin >= 10 ? 0.34 : 0.55) || depth > 8) { tri(a, b, c, p, gloss); return; }
             if (m == ab) { double[] d = mid(a, b); face(a, d, c, p, gloss, depth + 1); face(d, b, c, p, gloss, depth + 1); }
             else if (m == bc) { double[] d = mid(b, c); face(a, b, d, p, gloss, depth + 1); face(a, d, c, p, gloss, depth + 1); }
             else { double[] d = mid(c, a); face(a, b, d, p, gloss, depth + 1); face(d, b, c, p, gloss, depth + 1); }
