@@ -21,7 +21,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 
-/** Wymiana emotek i kosmetyków z innymi graczami z modem (przez relay na Cloudflare). Domyślnie wyłączone. */
+/**
+ * Kontakt z innymi graczami z modem (przez relay na Cloudflare). Koniczynka (domyślnie włączona) wysyła tylko UUID;
+ * emotki i kosmetyki wychodzą dopiero po włączeniu „Widoczne u innych" (domyślnie wyłączone).
+ */
 public final class Sync {
     private Sync() {}
 
@@ -48,10 +51,12 @@ public final class Sync {
 
     public static Map<UUID, Remote> all() { return Modules.SYNC.on() ? remotes : Map.of(); }
 
+    public static boolean hasMod(UUID id) { return remotes.containsKey(id); }
+
     public static void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
         String want = "";
-        if (Modules.SYNC.on() && mc.player != null && mc.getCurrentServer() != null) want = hash(mc.getCurrentServer().ip.trim().toLowerCase(Locale.ROOT));
+        if ((Modules.SYNC.on() || Modules.BADGE.on()) && mc.player != null && mc.getCurrentServer() != null) want = hash(mc.getCurrentServer().ip.trim().toLowerCase(Locale.ROOT));
         if (!want.equals(room)) { close(); room = want; retryAt = 0; }
         if (room.isEmpty()) return;
         remotes.values().removeIf(r -> now - r.seen > 70_000);
@@ -89,18 +94,19 @@ public final class Sync {
         Module neon = Modules.NEON;
         JsonObject o = new JsonObject();
         o.addProperty("u", mc.player.getUUID().toString());
-        Emotes.State e = Emotes.own();
+        boolean share = Modules.SYNC.on();
+        Emotes.State e = share ? Emotes.own() : null;
         o.addProperty("e", e == null ? -1 : e.id());
         o.addProperty("w", e == null ? 0 : e.yaw());
         o.addProperty("x", e == null ? 0 : e.x());
         o.addProperty("y", e == null ? 0 : e.y());
         o.addProperty("z", e == null ? 0 : e.z());
         JsonArray n = new JsonArray();
-        for (String id : new String[]{"back", "head", "face", "arms", "feet", "aura"}) n.add(neon.on() ? neon.m(id).index : 0);
-        n.add(neon.m("color").index);
-        n.add(neon.b("one_color").value ? neon.m("color").index : neon.m("color2").index);
+        for (String id : new String[]{"back", "head", "face", "arms", "feet", "aura"}) n.add(share && neon.on() ? neon.m(id).index : 0);
+        n.add(share ? neon.m("color").index : 0);
+        n.add(!share ? 0 : neon.b("one_color").value ? neon.m("color").index : neon.m("color2").index);
         o.add("n", n);
-        o.addProperty("c", Modules.COIN_AURA.on() ? 1 : 0);
+        o.addProperty("c", share && Modules.COIN_AURA.on() ? 1 : 0);
         String state = o + "|" + (e == null ? 0 : e.start());
         long since = now - sentAt;
         if (sending || since < 300 || (state.equals(lastSent) && since < 25_000)) return;

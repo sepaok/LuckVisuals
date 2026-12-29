@@ -17,6 +17,7 @@ public class AvatarRendererMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
     private void luckvisuals$outline(Avatar avatar, AvatarRenderState state, float partial, CallbackInfo ci) {
         pl.sepaok.luckvisuals.emote.Emotes.freeze(state);
+        state.nameTag = pl.sepaok.luckvisuals.net.Badge.decorate(avatar.getUUID(), state.nameTag);
         if (SkinFx.active() && Modules.SKIN_FX.b("outline").value && SkinFx.local(state) && !state.isInvisible)
             state.outlineColor = 0xFF000000 | SkinFx.color1();
     }

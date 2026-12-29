@@ -334,6 +334,7 @@ public final class Modules {
             .num("scale", "Rozmiar", 1.0, 0.6, 1.5, 0.05).num("speed", "Prędkość animacji", 1.0, 0.5, 2.0, 0.1)
             .bool("draw", "Animacja wyciągania", true)
             .mode("hand", "Ręka", 0, "Rękawica", "Mój skin");
+    public static final Module BADGE = m("badge", "Koniczynka", Category.COSMETICS, "Koniczynka przy nickach graczy z modem. Wysyła UUID i skrót adresu serwera.", true);
     public static final Module SYNC = m("sync", "Widoczne u innych", Category.COSMETICS, "Emotki i kosmetyki widzą inni z modem. Wysyła UUID, miejsce emotki i skrót adresu serwera.", false);
     public static final Module JUMP_BLOCKS = m("jump_blocks", "Jump Blocks", Category.WORLD, "Bloki dookoła rozświetlają się po skoku.", true)
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)
@@ -348,7 +349,7 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR, KNIFE);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, BADGE, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR, KNIFE);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,
