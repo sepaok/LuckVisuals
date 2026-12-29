@@ -95,6 +95,7 @@ public class LuckVisualsClient implements ClientModInitializer {
             }
             pl.sepaok.luckvisuals.emote.Emotes.tick(client);
             pl.sepaok.luckvisuals.net.Sync.tick(client);
+            pl.sepaok.luckvisuals.world.TimeChanger.tick(client);
             Effects.tick(client);
             Ghost.tick(client);
             CameraTools.tick(client, zoomKey.isDown());

@@ -312,6 +312,22 @@ public final class Modules {
             .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("size", "Rozmiar monet", 1.0, 0.5, 2.0, 0.1)
             .num("speed", "Prędkość", 1.0, 0.2, 3.0, 0.1).num("height", "Wysokość", 1.0, 0.2, 2.0, 0.1)
             .bool("first_person", "Widoczna w pierwszej osobie", false);
+    public static final Module VIEW_MODEL = m("view_model", "View Model", Category.CAMERA, "Pozycja, obrót i rozmiar rąk w pierwszej osobie.", false)
+            .num("x", "Na boki", 0.0, -0.6, 0.6, 0.02).num("y", "Góra / dół", 0.0, -0.6, 0.6, 0.02).num("z", "Przód / tył", 0.0, -0.8, 0.6, 0.02)
+            .num("rot_x", "Obrót X", 0, -90, 90, 5).num("rot_y", "Obrót Y", 0, -90, 90, 5).num("rot_z", "Obrót Z", 0, -90, 90, 5)
+            .num("scale", "Rozmiar", 1.0, 0.3, 1.8, 0.05);
+    public static final Module SWING = m("swing", "Swing Animations", Category.CAMERA, "Własne animacje uderzenia w pierwszej osobie.", false)
+            .mode("style", "Animacja", 0, pl.sepaok.luckvisuals.camera.SwingAnim.NAMES)
+            .num("strength", "Siła", 1.0, 0.2, 2.0, 0.1).num("speed", "Prędkość", 1.0, 0.4, 2.0, 0.1)
+            .bool("no_dip", "Miecz nie opada", true);
+    public static final Module TIME_CHANGER = m("time_changer", "Time Changer", Category.AMBIENCE, "Własna pora dnia, tylko u ciebie.", false)
+            .mode("preset", "Pora", 0, pl.sepaok.luckvisuals.world.TimeChanger.PRESETS)
+            .num("hour", "Godzina (Własna)", 17, 0, 24, 0.5);
+    public static final Module ITEM_PHYSICS = m("item_physics", "Item Physics", Category.WORLD, "Wyrzucone przedmioty leżą na ziemi.", false)
+            .num("spin", "Obrót w locie", 1.0, 0.0, 3.0, 0.25);
+    public static final Module HOTBAR = m("hotbar", "Własny Hotbar", Category.HUD, "Zaokrąglony hotbar w kolorach moda.", false)
+            .num("opacity", "Krycie tła", 0.7, 0.2, 1.0, 0.05).num("radius", "Zaokrąglenie", 5, 0, 8, 1)
+            .bool("border", "Obramowanie", true).bool("smooth", "Płynne zaznaczenie", true);
     public static final Module SYNC = m("sync", "Widoczne u innych", Category.COSMETICS, "Emotki i kosmetyki widzą inni z modem. Wysyła UUID, miejsce emotki i skrót adresu serwera.", false);
     public static final Module JUMP_BLOCKS = m("jump_blocks", "Jump Blocks", Category.WORLD, "Bloki dookoła rozświetlają się po skoku.", true)
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)
@@ -326,7 +342,7 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, SYNC);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,
