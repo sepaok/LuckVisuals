@@ -21,8 +21,8 @@ import net.minecraft.world.entity.Entity;
 public final class Emotes {
     private Emotes() {}
 
-    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk", "Floss", "Griddy", "Scuba", "Joint"};
-    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3, FLOSS = 4, GRIDDY = 5, SCUBA = 6, JOINT = 7;
+    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk", "Floss", "Griddy", "Scuba", "Joint", "Orange Justice"};
+    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3, FLOSS = 4, GRIDDY = 5, SCUBA = 6, JOINT = 7, ORANGE = 8;
 
     /** Trwająca emotka jednego gracza (własna albo odebrana od innych). */
     public record State(int id, long start, double x, double y, double z, float yaw) {
@@ -99,6 +99,7 @@ public final class Emotes {
         if (e == null) return;
         double t = e.seconds();
         if (e.id() == TAKE_L) pose.translate(0.0, Math.abs(Math.sin(t * Math.PI * 4.4)) * 0.11, 0.0);
+        if (e.id() == ORANGE) pose.translate(0.0, Math.abs(Math.sin(t * 3.0 * Math.PI)) * 0.06, 0.0);
         if (e.id() == GRIDDY) pose.translate(0.0, Math.abs(Math.sin(t * 3.2 * Math.PI)) * 0.07, 0.0);
         if (e.id() == CAR) {
             double up = smooth((t - 1.0) / 0.35);

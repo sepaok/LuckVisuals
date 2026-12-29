@@ -131,6 +131,21 @@ public final class Poses {
                 rot(p[RLEG], 0, 0, 0.07);
                 rot(p[LLEG], 0, 0, -0.07);
             }
+            case Emotes.ORANGE -> { // ręce krzyżują się przed sobą i lecą na boki, kolana do środka i na zewnątrz
+                double beat = t * 3.0, s = Math.sin(beat * Math.PI), open = Math.abs(s);
+                boolean cross = ((int) beat) % 4 >= 2; // dwa takty na boki, dwa takty klaśnięcia z przodu
+                double rx = cross ? -0.95 - 0.35 * open : -0.15, ry = cross ? -0.6 + 0.9 * open : 0;
+                double rz = cross ? 0.05 : 0.2 + 1.15 * open;
+                rot(p[RARM], rx * in, ry * in, rz * in);
+                rot(p[LARM], rx * in, -ry * in, -rz * in);
+                double knee = (0.08 + 0.2 * Math.cos(beat * Math.PI * 2)) * in;
+                rot(p[RLEG], 0, 0.3 * s * in, knee);
+                rot(p[LLEG], 0, 0.3 * s * in, -knee);
+                p[BODY][RY] = (float) (0.24 * s * in);
+                p[BODY][RZ] = (float) (0.07 * Math.sin(beat * Math.PI / 2) * in);
+                p[HEAD][RZ] = (float) (0.16 * Math.sin(beat * Math.PI / 2) * in);
+                p[HEAD][RX] = (float) (0.1 * open * in);
+            }
             default -> {}
         }
     }
