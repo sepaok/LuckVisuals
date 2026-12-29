@@ -12,12 +12,12 @@ jobs:
       - run: gradle compileJava --no-daemon
       - run: |
           J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven .gradle/loom-cache/minecraftMaven -name '*merged*.jar' 2>/dev/null | grep -v sources | head -1); echo $J
-          F=$(find .gradle ~/.gradle -path '*remapped*' -name '*.jar' 2>/dev/null | grep -E 'rendering' | grep -v sources | tr '\n' ':')
-          CP="$J:$F"
-          F=$(find . ~/.gradle -name '*.jar' 2>/dev/null | grep -i 'fabric-rendering-v1' | grep -v sources)
-          echo "=== jars"; echo "$F"
-          for j in $F; do unzip -l $j | grep -iE "WorldRender|LevelRender" | awk '{print $4}'; done | sort -u
-          R=$(echo "$F" | grep -E 'remapped' | head -1)
-          p(){ echo "=== $1"; javap -cp "$J:$R" "$1" | grep -E "${2:-.}" || true; }
-          for c in $(unzip -l $R | grep -E "world/(WorldRender|WorldExtraction)[A-Za-z]*(\$[A-Za-z]+)?\.class" | awk '{print $4}' | sed 's/\.class//; s#/#.#g'); do p "$c"; done
-          p net.minecraft.client.renderer.rendertype.RenderTypes 'entityCutoutNoCull|textSeeThrough'
+          p(){ echo "=== $1"; javap -p -cp "$J" "$1" | grep -iE "${2:-.}" || true; }
+          p net.minecraft.client.renderer.ItemInHandRenderer 'render|swing|apply|transform|Height|equip|ticks*\('
+          p net.minecraft.client.renderer.entity.ItemEntityRenderer
+          p net.minecraft.client.renderer.entity.state.ItemEntityRenderState
+          p net.minecraft.client.renderer.entity.state.ItemClusterRenderState
+          p net.minecraft.client.multiplayer.ClientLevel 'time|tick'
+          p 'net.minecraft.client.multiplayer.ClientLevel$ClientLevelData' 'time'
+          p net.minecraft.client.ClientClockManager
+          p net.minecraft.client.gui.Gui 'hotbar|slot'
