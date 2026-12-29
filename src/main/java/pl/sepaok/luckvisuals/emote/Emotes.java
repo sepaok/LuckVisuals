@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -18,8 +19,8 @@ import pl.sepaok.luckvisuals.module.Modules;
 public final class Emotes {
     private Emotes() {}
 
-    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk"};
-    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3;
+    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk", "Floss", "Griddy"};
+    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3, FLOSS = 4, GRIDDY = 5;
 
     private static int current = -1;
     private static long start;
@@ -86,6 +87,7 @@ public final class Emotes {
         double t = time();
         pose.pushPose();
         if (current == TAKE_L) pose.translate(0.0, Math.abs(Math.sin(t * Math.PI * 4.4)) * 0.11, 0.0);
+        if (current == GRIDDY) pose.translate(0.0, Math.abs(Math.sin(t * 3.2 * Math.PI)) * 0.07, 0.0);
         if (current == CAR) {
             double up = smooth((t - 1.0) / 0.35);
             double hop = Math.sin(Math.PI * up) * 0.5;
@@ -95,55 +97,14 @@ public final class Emotes {
 
     public static void pose(PlayerModel m, AvatarRenderState state) {
         if (!mine(state)) return;
-        double t = time();
-        // zaczynamy od czystej postawy
-        for (var part : new net.minecraft.client.model.geom.ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) {
-            part.xRot = 0; part.yRot = 0; part.zRot = 0;
-        }
-        switch (current) {
-            case TAKE_L -> {
-                double p = t * 2.2 * 2, k = Math.sin((p % 1.0) * Math.PI);
-                boolean right = ((int) p) % 2 == 0;
-                // prawa dłoń z "L" przy czole, lewa macha w dole
-                m.rightArm.xRot = -2.55f; m.rightArm.yRot = -0.55f; m.rightArm.zRot = -0.25f;
-                m.leftArm.xRot = (float) (-0.35 - 0.5 * k); m.leftArm.zRot = (float) (right ? -0.9 * k - 0.15 : 0.35 * k - 0.15);
-                if (right) { m.rightLeg.zRot = (float) (0.85 * k); m.rightLeg.xRot = (float) (-0.45 * k); m.leftLeg.xRot = (float) (0.12 * k); }
-                else { m.leftLeg.zRot = (float) (-0.85 * k); m.leftLeg.xRot = (float) (-0.45 * k); m.rightLeg.xRot = (float) (0.12 * k); }
-                m.body.yRot = (float) ((right ? -1 : 1) * 0.18 * k);
-                m.head.zRot = (float) ((right ? 1 : -1) * 0.14 * k);
-            }
-            case T_POSE -> {
-                float a = (float) (smooth(t / 0.25) * Math.PI / 2);
-                m.rightArm.zRot = a;
-                m.leftArm.zRot = -a;
-            }
-            case CAR -> {
-                double up = smooth((t - 1.0) / 0.35);
-                m.rightLeg.xRot = (float) (-1.42 * up); m.leftLeg.xRot = (float) (-1.42 * up);
-                m.rightLeg.yRot = (float) (0.22 * up); m.leftLeg.yRot = (float) (-0.22 * up);
-                double b = Math.sin(t * Math.PI * 3.8);
-                // lewa ręka podpiera się o maskę, prawa uniesiona przy twarzy (pokazuje zegarek)
-                m.leftArm.xRot = (float) (0.45 * up); m.leftArm.zRot = (float) (-0.3 * up);
-                m.rightArm.xRot = (float) ((-1.9 + 0.12 * b) * up); m.rightArm.yRot = (float) (-0.85 * up);
-                m.head.xRot = (float) (0.1 * b * up); m.head.zRot = (float) (-0.08 * up);
-            }
-            case TWERK -> {
-                double in = smooth(t / 0.3), wob = Math.sin(t * Math.PI * 2 * 3.6);
-                double bend = (0.62 + 0.22 * wob) * in;
-                float hipZ = (float) (12 * Math.sin(bend)), hipY = (float) (12 * Math.cos(bend));
-                double legX = -Math.asin(Math.min(0.95, hipZ / 12.0));
-                float drop = (float) (24 - (hipY + 12 * Math.cos(legX) * Math.cos(0.3 * in)));
-                m.body.xRot = (float) bend; m.body.y += drop;
-                m.body.yRot = (float) (Math.sin(t * Math.PI * 3.6) * 0.1 * in);
-                for (var leg : new net.minecraft.client.model.geom.ModelPart[]{m.rightLeg, m.leftLeg}) {
-                    leg.y += hipY + drop - 12; leg.z += hipZ; leg.xRot = (float) legX;
-                }
-                m.rightLeg.zRot = (float) (0.3 * in); m.leftLeg.zRot = (float) (-0.3 * in);
-                for (var arm : new net.minecraft.client.model.geom.ModelPart[]{m.rightArm, m.leftArm}) {
-                    arm.y += drop; arm.z += (float) (2 * Math.sin(bend)); arm.xRot = (float) (-0.55 * in);
-                }
-                m.head.y += drop; m.head.yRot = (float) (0.65 * in); m.head.xRot = (float) (-0.1 * in);
-            }
+        ModelPart[] parts = {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg};
+        float[][] v = new float[6][];
+        for (int i = 0; i < 6; i++) v[i] = new float[]{parts[i].x, parts[i].y, parts[i].z, 0, 0, 0}; // od czystej postawy
+        Poses.apply(current, time(), v);
+        for (int i = 0; i < 6; i++) {
+            ModelPart p = parts[i];
+            p.x = v[i][0]; p.y = v[i][1]; p.z = v[i][2];
+            p.xRot = v[i][3]; p.yRot = v[i][4]; p.zRot = v[i][5];
         }
     }
 

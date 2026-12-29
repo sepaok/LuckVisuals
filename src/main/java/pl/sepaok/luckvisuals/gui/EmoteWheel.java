@@ -87,6 +87,18 @@ public class EmoteWheel extends Screen {
             line(q, x, neck + 2 * s, x + 14 * s, y + 2 * s + k * 4, w, c);
             line(q, hx, hy, x - 4 * s, y + 21 * s, w, c);
             line(q, hx, hy, x + 14 * s + k * 3, y + 13 * s - k * 2, w, c);
+        } else if (id == Emotes.FLOSS) {
+            line(q, x, neck + 2 * s, x + 15 * s + k * 3, y + 7 * s, w, c);
+            line(q, x, neck + 2 * s, x + 11 * s + k * 3, y + 11 * s, w, c);
+            line(q, hx, hy, x - 9 * s, y + 21 * s, w, c);
+            line(q, hx, hy, x + 3 * s, y + 21 * s, w, c);
+        } else if (id == Emotes.GRIDDY) {
+            for (int side = -1; side <= 1; side += 2) {
+                line(q, x, neck + 2 * s, x + side * 12 * s, neck + 2 * s + k, w, c);
+                line(q, x + side * 12 * s, neck + 2 * s + k, x + side * 4 * s, neck - 7 * s, w, c);
+            }
+            line(q, hx, hy, x - 12 * s, y + 17 * s + k * 3, w, c);
+            line(q, hx, hy, x + 6 * s, y + 21 * s, w, c);
         } else {
             line(q, nx, ny + 2 * s, x + 8 * s, y + 9 * s, w, c);
             line(q, hx, hy, x + 5 * s, y + 12 * s, w, c);
