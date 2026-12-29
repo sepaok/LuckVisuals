@@ -11,6 +11,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import pl.sepaok.luckvisuals.knife.KnifeHand;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -24,11 +26,28 @@ public abstract class ItemInHandRendererMixin {
     @Shadow private float mainHandHeight;
     @Shadow private float oMainHandHeight;
 
+    @Shadow private void renderPlayerArm(PoseStack pose, SubmitNodeCollector nodes, int light, float equip, float swing, HumanoidArm arm) {}
+
     /** View Model: przesunięcie, obrót i rozmiar ręki z przedmiotem. */
-    @Inject(method = "renderArmWithItem", at = @At("HEAD"))
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
     private void luck$viewStart(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing,
                                 ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector nodes, int light, CallbackInfo ci) {
+        if (hand == InteractionHand.MAIN_HAND && !player.isScoping() && KnifeHand.active(stack)) {
+            // zamiast miecza: ręka z nożem
+            pose.pushPose();
+            luck$view(player, hand, stack, pose);
+            KnifeHand.render(player, player.getMainArm(), swing, equip, pose, nodes,
+                    (p, drop, arm) -> renderPlayerArm(p, nodes, light, drop, 0f, arm));
+            pose.popPose();
+            ci.cancel();
+            return;
+        }
         pose.pushPose();
+        luck$view(player, hand, stack, pose);
+    }
+
+    @Unique
+    private void luck$view(AbstractClientPlayer player, InteractionHand hand, ItemStack stack, PoseStack pose) {
         Module m = Modules.VIEW_MODEL;
         if (!m.on() || stack.has(net.minecraft.core.component.DataComponents.MAP_ID)) return;
         HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();

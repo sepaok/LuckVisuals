@@ -328,6 +328,11 @@ public final class Modules {
     public static final Module HOTBAR = m("hotbar", "Własny Hotbar", Category.HUD, "Zaokrąglony hotbar w kolorach moda.", false)
             .num("opacity", "Krycie tła", 0.7, 0.2, 1.0, 0.05).num("radius", "Zaokrąglenie", 5, 0, 8, 1)
             .bool("border", "Obramowanie", true).bool("smooth", "Płynne zaznaczenie", true);
+    public static final Module KNIFE = m("knife", "Nóż", Category.KNIVES, "Nóż zamiast miecza w ręce (widzisz go tylko ty).", false)
+            .mode("knife", "Nóż", 1, pl.sepaok.luckvisuals.knife.KnifeGeo.KNIVES)
+            .mode("finish", "Kolor", 2, pl.sepaok.luckvisuals.knife.KnifeGeo.FINISHES)
+            .num("scale", "Rozmiar", 1.0, 0.6, 1.5, 0.05).num("speed", "Prędkość animacji", 1.0, 0.5, 2.0, 0.1)
+            .bool("draw", "Animacja wyciągania", true);
     public static final Module SYNC = m("sync", "Widoczne u innych", Category.COSMETICS, "Emotki i kosmetyki widzą inni z modem. Wysyła UUID, miejsce emotki i skrót adresu serwera.", false);
     public static final Module JUMP_BLOCKS = m("jump_blocks", "Jump Blocks", Category.WORLD, "Bloki dookoła rozświetlają się po skoku.", true)
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)
@@ -342,7 +347,7 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR, KNIFE);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

@@ -24,12 +24,12 @@ import java.util.*;
 public class DeckScreen extends Screen {
     private static final int SIDE = 108, CARD_H = 38, GAP = 6;
 
-    private enum K { TOGGLE, FAV, OPEN, CLOSE, BOOL, SLIDER, MODE, CAT, FILTER, HUD, CONFIGS, COLOR, SKIN, TAB, ITEM, SLOT, RANDOM, CLEAR, STYLE, THEME, HEADLESS }
+    private enum K { TOGGLE, FAV, OPEN, CLOSE, BOOL, SLIDER, MODE, CAT, FILTER, HUD, CONFIGS, KNIFE, FINISH, KSWITCH, COLOR, SKIN, TAB, ITEM, SLOT, RANDOM, CLEAR, STYLE, THEME, HEADLESS }
     private record Hit(int x, int y, int w, int h, K k, Module m, Setting s, int idx) {}
 
     private static final String[] SLOTS = {"back", "head", "face", "arms", "feet", "aura"};
     private static final String[] TABS = {"Plecy", "Głowa", "Twarz", "Ręce", "Stopy", "Aura", "Skin"};
-    private static final String[] ICON = {"⚔", "▤", "◎", "❖", "☁", "✦", "♪", "⚙"};
+    private static final String[] ICON = {"⚔", "▤", "◎", "❖", "☁", "✦", "🗡", "♪", "⚙"};
 
     private static Category lastCat = Category.COMBAT;
     private static int lastFilter = 0, lastTab = 0;
@@ -170,6 +170,7 @@ public class DeckScreen extends Screen {
         sidebar(g, mx, my);
         header(g, mx, my);
         if (skinTab) dressingRoom(g, mx, my);
+        else if (cat == Category.KNIVES && filter.isEmpty() && fil != 2) knives(g, mx, my);
         else modules(g, mx, my);
         if (dragItem >= 0) { // kosmetyk „w ręce”
             Draw.rrect(g, mx - 16, my - 16, 32, 32, 8, Theme.a(Theme.accentRgb(), 0x44));
@@ -184,7 +185,7 @@ public class DeckScreen extends Screen {
         g.drawString(font, "Luck Visuals", x + 24, y + 1, Theme.TEXT, true);
         g.drawString(font, "by sepa_ok", x + 24, y + 11, Theme.TEXT_DIM, false);
         y += 27;
-        int row = Math.max(14, Math.min(19, (wh - 27 - 8 - 34 - 6) / 11));
+        int row = Math.max(13, Math.min(19, (wh - 27 - 8 - 34 - 6) / 12));
         Category[] cats = Category.values();
         for (int i = 0; i < cats.length + 3; i++) {
             boolean skin = i == cats.length, cfg = i == cats.length + 1, hud = i == cats.length + 2;
@@ -216,14 +217,14 @@ public class DeckScreen extends Screen {
         int x = wx + SIDE + 10, y = wy + 8;
         String title = skinTab ? "Skin" : !filter.isEmpty() ? "Wyniki" : fil == 2 ? "Ulubione" : cat.label;
         Draw.scaledText(g, font, title, x, y, 1.3f, Theme.TEXT, true);
-        g.drawString(font, skinTab ? "Przeciągnij kosmetyk na postać" : "Kliknij kartę, aby zobaczyć opcje", x, y + 14, Theme.TEXT_DIM, false);
+        g.drawString(font, skinTab ? "Przeciągnij kosmetyk na postać" : cat == Category.KNIVES ? "Widać je, gdy trzymasz miecz (F6: oglądanie)" : "Kliknij kartę, aby zobaczyć opcje", x, y + 14, Theme.TEXT_DIM, false);
         int sw = 110, sx = wx + ww - sw - 10;
         searchRect = new int[]{sx, y + 2, sw, 18};
         Draw.rrect(g, sx, y + 2, sw, 18, 7, cField());
         if (search.isFocused()) Draw.outline(g, sx, y + 2, sw, 18, 7, Theme.accent());
         search.setX(sx + 8); search.setY(y + 7); search.setWidth(sw - 14);
         search.render(g, mx, my, 0);
-        if (!skinTab) {
+        if (!skinTab && !(cat == Category.KNIVES && filter.isEmpty() && fil != 2)) {
             String[] chips = {"Wszystkie", "Włączone", "★"};
             int cx = sx - 6;
             boolean room = ww > 430;
@@ -397,6 +398,60 @@ public class DeckScreen extends Screen {
         }
         return yy;
     }
+
+    // ───────── zakładka noży: karty z modelami, kolory i ustawienia ─────────
+    private void knives(GuiGraphics g, int mx, int my) {
+        Module m = Modules.KNIFE;
+        int x = wx + SIDE + 10, y = wy + 38, h = wh - 46, w = ww - SIDE - 20;
+        drawerRect = new int[]{x, y, w, h};
+        g.enableScissor(x - 2, y, x + w + 2, y + h);
+        clipT = y; clipB = y + h;
+        int max = Math.max(0, knifeContent - h);
+        dScrollTarget = Math.max(0, Math.min(max, dScrollTarget));
+        dScroll += (dScrollTarget - dScroll) * pl.sepaok.luckvisuals.Anim.k(0.3f);
+        int top = y - Math.round(dScroll), yy = top;
+
+        ModeSetting knife = m.m("knife"), finish = m.m("finish");
+        // duży podgląd z włącznikiem
+        Draw.rrect(g, x, yy, w, 74, 8, cCard());
+        Draw.outline(g, x, yy, w, 74, 8, Theme.accentSoft(0x44));
+        KnifeTab.draw(g, knife.index, finish.index, x + 20, yy + 18, w - 40, 50);
+        g.drawString(font, knife.current() + " | " + finish.current(), x + 9, yy + 7, Theme.TEXT, true);
+        switchDraw(g, x + w - 32, yy + 6, anim("knife", m.on() ? 1f : 0f, 0.2f));
+        hit(x + w - 36, yy + 2, 34, 18, K.KSWITCH, m, null, 0);
+        yy += 80;
+
+        int cols = Math.max(3, Math.min(5, w / 80)), cw = (w - (cols - 1) * GAP) / cols, ch = 46;
+        for (int i = 0; i < knife.options.length; i++) {
+            int cx = x + (i % cols) * (cw + GAP), cy = yy + (i / cols) * (ch + GAP);
+            boolean active = knife.index == i, hv = hov(mx, my, cx, cy, cw, ch);
+            Draw.rrect(g, cx, cy, cw, ch, 8, active ? Theme.a(Theme.accentRgb(), 0x40) : hv ? tone(0xFF232836, 0.12f) : cCard());
+            if (active) Draw.outline(g, cx, cy, cw, ch, 8, Theme.accent());
+            if (cy + ch > y && cy < y + h) KnifeTab.draw(g, i, finish.index, cx + 6, cy + 4, cw - 12, 28);
+            Draw.centered(g, font, knife.options[i], cx + cw / 2, cy + ch - 11, Theme.TEXT, false);
+            hit(cx, cy, cw, ch, K.KNIFE, m, knife, i);
+        }
+        yy += ((knife.options.length + cols - 1) / cols) * (ch + GAP) + 2;
+
+        g.drawString(font, "Kolor", x + 2, yy, Theme.TEXT, true);
+        yy += 13;
+        int fc = Math.max(3, w / 92), fw = (w - (fc - 1) * 4) / fc;
+        for (int i = 0; i < finish.options.length; i++) {
+            int cx = x + (i % fc) * (fw + 4), cy = yy + (i / fc) * 22;
+            boolean active = finish.index == i, hv = hov(mx, my, cx, cy, fw, 19);
+            Draw.rrect(g, cx, cy, fw, 19, 7, active ? Theme.a(Theme.accentRgb(), 0x50) : hv ? tone(0xFF232836, 0.12f) : cCard());
+            if (active) Draw.outline(g, cx, cy, fw, 19, 7, Theme.accent());
+            Draw.rrect(g, cx + 4, cy + 4, 11, 11, 5, 0xFF000000 | pl.sepaok.luckvisuals.knife.KnifeGeo.accent(i));
+            g.drawString(font, font.plainSubstrByWidth(finish.options[i], fw - 20), cx + 18, cy + 6, Theme.TEXT, false);
+            hit(cx, cy, fw, 19, K.FINISH, m, finish, i);
+        }
+        yy += ((finish.options.length + fc - 1) / fc) * 22 + 6;
+        yy = settings(g, mx, my, m, m.settings.subList(2, m.settings.size()), x - 6, yy, w + 12);
+        knifeContent = yy - top;
+        g.disableScissor();
+        clipT = 0; clipB = Integer.MAX_VALUE;
+    }
+    private int knifeContent;
 
     // ───────── przebieralnia ─────────
     private ModeSetting slot(int t) { return Modules.NEON.m(SLOTS[t]); }
@@ -609,6 +664,8 @@ public class DeckScreen extends Screen {
                 case HEADLESS -> { Modules.HEADLESS.toggle(); clickSound(); }
                 case THEME -> { Modules.HUD_COLORS.setEnabled(false); Modules.CLICK_GUI.m("accent").index = h.idx; clickSound(); }
                 case FILTER -> { fil = h.idx; filter = ""; search.setValue(""); scrollTarget = 0; clickSound(); }
+                case KNIFE, FINISH -> { if (btn == 0) { ((ModeSetting) h.s).index = h.idx; h.m.setEnabled(true); clickSound(); } }
+                case KSWITCH -> { if (btn == 0) toggle(h.m); }
                 case CONFIGS -> { clickSound(); Minecraft.getInstance().setScreen(new ConfigScreen()); }
                 case HUD -> { clickSound(); Minecraft.getInstance().setScreen(new HudEditorScreen()); }
             }
@@ -640,7 +697,7 @@ public class DeckScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if ((sel != null || skinTab) && mx >= drawerRect[0] && mx < drawerRect[0] + drawerRect[2] && my >= drawerRect[1] && my < drawerRect[1] + drawerRect[3]) {
+        if ((sel != null || skinTab || cat == Category.KNIVES && filter.isEmpty() && fil != 2) && mx >= drawerRect[0] && mx < drawerRect[0] + drawerRect[2] && my >= drawerRect[1] && my < drawerRect[1] + drawerRect[3]) {
             dScrollTarget -= sy * 26;
             return true;
         }

@@ -39,6 +39,7 @@ public class LuckVisualsClient implements ClientModInitializer {
     private static KeyMapping openHud;
     private static KeyMapping zoomKey;
     private static KeyMapping emoteKey;
+    private static KeyMapping inspectKey;
     private static volatile int pendingScreen = 0; // 1 = GUI, 2 = edytor HUD
 
     @Override
@@ -56,6 +57,9 @@ public class LuckVisualsClient implements ClientModInitializer {
 
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.luckvisuals.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+
+        inspectKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.inspect", InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_F6, category));
 
         emoteKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.luckvisuals.emote", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
@@ -94,6 +98,8 @@ public class LuckVisualsClient implements ClientModInitializer {
                 if (client.screen == null && Modules.EMOTES.on()) client.setScreen(new pl.sepaok.luckvisuals.gui.EmoteWheel(emoteKey));
             }
             pl.sepaok.luckvisuals.emote.Emotes.tick(client);
+            while (inspectKey.consumeClick()) if (client.screen == null) pl.sepaok.luckvisuals.knife.KnifeHand.inspect();
+            pl.sepaok.luckvisuals.knife.KnifeHand.tick(client);
             pl.sepaok.luckvisuals.net.Sync.tick(client);
             pl.sepaok.luckvisuals.world.TimeChanger.tick(client);
             Effects.tick(client);
