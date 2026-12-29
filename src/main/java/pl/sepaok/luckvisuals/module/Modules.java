@@ -308,6 +308,10 @@ public final class Modules {
             .bool("sound", "Dźwięk", true).num("volume", "Głośność", 0.8, 0.1, 1.0, 0.05);
     public static final Module EMOTES = m("emotes", "Emotki", Category.COSMETICS, "Koło emotek pod klawiszem B (zmienisz w Sterowaniu). Widzisz je tylko ty.", true)
             .bool("camera", "Kamera z przodu podczas emotki", true);
+    public static final Module COIN_AURA = m("coin_aura", "Coin Aura", Category.COSMETICS, "Monety BTC, SOL, LTC, ETH i TRX latają wokół ciebie.", false)
+            .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("size", "Rozmiar monet", 1.0, 0.5, 2.0, 0.1)
+            .num("speed", "Prędkość", 1.0, 0.2, 3.0, 0.1).num("height", "Wysokość", 1.0, 0.2, 2.0, 0.1)
+            .bool("first_person", "Widoczna w pierwszej osobie", false);
     public static final Module JUMP_BLOCKS = m("jump_blocks", "Jump Blocks", Category.WORLD, "Bloki dookoła rozświetlają się po skoku.", true)
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)
             .num("radius", "Zasięg", 4.5, 2.0, 9.0, 0.5).num("time", "Czas [s]", 1.1, 0.4, 2.5, 0.1);
@@ -321,7 +325,7 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

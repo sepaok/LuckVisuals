@@ -19,8 +19,8 @@ import pl.sepaok.luckvisuals.module.Modules;
 public final class Emotes {
     private Emotes() {}
 
-    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk", "Floss", "Griddy"};
-    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3, FLOSS = 4, GRIDDY = 5;
+    public static final String[] NAMES = {"Take the L", "T-Pose", "Maybach", "Twerk", "Floss", "Griddy", "Scuba"};
+    public static final int TAKE_L = 0, T_POSE = 1, CAR = 2, TWERK = 3, FLOSS = 4, GRIDDY = 5, SCUBA = 6;
 
     private static int current = -1;
     private static long start;

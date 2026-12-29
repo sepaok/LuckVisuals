@@ -61,6 +61,7 @@ public class LuckVisualsClient implements ClientModInitializer {
                 "key.luckvisuals.emote", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.emote.Emotes::renderWorld);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.Lyrics::renderDeep);
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.CoinAura::render);
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> { CameraTools.restoreAll(c); pl.sepaok.luckvisuals.lyrics.MediaWatcher.stop(); });
 

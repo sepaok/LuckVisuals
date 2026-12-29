@@ -558,4 +558,36 @@ public final class KillGeo {
             ground(GLOW, a * 1.6, a * 2.2 + 0.2, 0.05, argb(0xD9C9A8, 0), argb(0xD9C9A8, 0.7 * (1 - a)));
         }
     }
+
+    // ───────── aura z monet ─────────
+    /** Pięć monet krążących wokół gracza; początek układu w stopach gracza. */
+    public void coinAura(double t, double radius, double size, double height) {
+        for (int i = 0; i < COINS.length; i++) {
+            double a = t * 1.3 + i * Math.PI * 2 / COINS.length, r = 0.21 * size;
+            double y = height + Math.sin(t * 2.2 + i * 1.7) * 0.12;
+            int[] tint = TINT[i];
+            // przodem na zewnątrz, lekko kołysząc się na boki
+            Xf f = Xf.id().t(Math.sin(a) * radius, y, Math.cos(a) * radius).ry(a + Math.sin(t * 2 + i) * 0.6);
+            double th = r * 0.12, sc = r / 1.45;
+            int seg = 24;
+            for (int j = 0; j < seg; j++) {
+                double p = j * Math.PI * 2 / seg, q = (j + 1) * Math.PI * 2 / seg;
+                flat(SOLID, f, argb(shade(tint[1], 0.8 + 0.3 * Math.sin(p)), 1), Math.cos(p) * r, Math.sin(p) * r, th, Math.cos(q) * r, Math.sin(q) * r, th,
+                        Math.cos(q) * r, Math.sin(q) * r, -th, Math.cos(p) * r, Math.sin(p) * r, -th);
+            }
+            for (int side = 0; side < 2; side++) {
+                Xf s = side == 0 ? f : f.ry(Math.PI);
+                annulus(SOLID, s, 0, r * 0.82, th, argb(tint[0], 1), argb(tint[1], 1), seg, 0, Math.PI * 2);
+                annulus(SOLID, s, r * 0.82, r * 0.89, th, argb(tint[2], 1), argb(tint[2], 1), seg, 0, Math.PI * 2);
+                annulus(SOLID, s, r * 0.89, r, th, argb(tint[3], 1), argb(tint[3], 1), seg, 0, Math.PI * 2);
+                glyph(s, i, r, th, sc);
+            }
+            annulus(GLOW, f, r, r * 1.6, 0, argb(tint[0], 0.45), argb(tint[0], 0), seg, 0, Math.PI * 2);
+            for (int j = 0; j < 8; j++) { // smuga za monetą
+                double a0 = a - 0.22 - j * 0.07, a1 = a0 - 0.07;
+                line(GLOW, Xf.id(), Math.sin(a0) * radius, y, Math.cos(a0) * radius, Math.sin(a1) * radius, y, Math.cos(a1) * radius,
+                        0.05 * size * (1 - j / 8.0), argb(tint[0], 0.6 * (1 - j / 8.0)));
+            }
+        }
+    }
 }

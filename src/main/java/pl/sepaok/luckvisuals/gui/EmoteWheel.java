@@ -99,6 +99,14 @@ public class EmoteWheel extends Screen {
             }
             line(q, hx, hy, x - 12 * s, y + 17 * s + k * 3, w, c);
             line(q, hx, hy, x + 6 * s, y + 21 * s, w, c);
+        } else if (id == Emotes.SCUBA) {
+            line(q, x, neck + 2 * s, x - 9 * s, neck + 1 * s, w, c);
+            line(q, x - 9 * s, neck + 1 * s, x - 2 * s, neck - 8 * s, w, c);
+            line(q, x, neck + 2 * s, x + 12 * s + k * 2, neck - 13 * s, w, c);
+            for (int side = -1; side <= 1; side += 2) {
+                line(q, hx, hy, x + side * 10 * s, y + 12 * s, w, c);
+                line(q, x + side * 10 * s, y + 12 * s, x + side * 9 * s, y + 21 * s, w, c);
+            }
         } else {
             line(q, nx, ny + 2 * s, x + 8 * s, y + 9 * s, w, c);
             line(q, hx, hy, x + 5 * s, y + 12 * s, w, c);

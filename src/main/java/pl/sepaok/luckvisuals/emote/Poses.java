@@ -87,6 +87,21 @@ public final class Poses {
                 p[HEAD][RX] = (float) ((0.12 * Math.abs(s) - 0.08 * glasses) * in);
                 p[HEAD][RZ] = (float) (0.16 * Math.sin(beat * Math.PI / 2) * glasses);
             }
+            case Emotes.SCUBA -> { // palce na nosie, druga ręka w górze, nurkowanie w dół i w górę z kręceniem biodrami
+                double sink = (1 - Math.cos(t * 2.4)) / 2, wig = Math.sin(t * 11);
+                double open = (0.1 + 0.6 * sink) * in;
+                float drop = (float) (12 * (1 - Math.cos(open)));
+                rot(p[RARM], -2.15 * in, -0.5 * in, 0);
+                rot(p[LARM], 0, 0, (-2.55 + 0.28 * Math.sin(t * 7)) * in);
+                for (int i = HEAD; i <= LARM; i++) p[i][Y] += drop;
+                for (int i = RLEG; i <= LLEG; i++) {
+                    p[i][Y] += drop;
+                    rot(p[i], 0, 0, (i == RLEG ? open : -open));
+                }
+                p[BODY][RY] = (float) (0.22 * wig * in);
+                p[HEAD][RZ] = (float) (0.16 * Math.sin(t * 5.5) * in);
+                p[HEAD][RX] = (float) (-0.12 * sink * in);
+            }
             default -> {}
         }
     }
