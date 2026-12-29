@@ -69,7 +69,8 @@ public final class KnifeHand {
         pose.mulPose(Axis.YP.rotationDegrees(side * f.ry));
         pose.mulPose(Axis.ZP.rotationDegrees(side * f.rz));
         pose.translate(-side * HX, -HY + drop * 0.6f, -HZ);
-        if (!player.isInvisible()) {
+        boolean glove = m.m("hand").index == 0;
+        if (!player.isInvisible() && !glove) {
             pose.pushPose();
             armDrawer.draw(pose, drop, arm);
             pose.popPose();
@@ -84,6 +85,13 @@ public final class KnifeHand {
         pose.mulPose(Axis.ZP.rotationDegrees(base[0]));
         float s = SCALE * m.n("scale").f() * (knife == KnifeGeo.BUTTERFLY ? 0.9f : 1f);
         pose.scale(s, s, s);
+        if (glove && !player.isInvisible()) {
+            pose.pushPose();
+            pose.translate(0, -f.lift / s, 0); // dłoń nie leci razem z podrzuconym nożem
+            pose.translate(-grip[0], -grip[1], 0);
+            submit(pose, nodes, Glove.get(knife), 0);
+            pose.popPose();
+        }
         // karambit kręci się wokół kółka na palcu, reszta wokół chwytu
         boolean ring = knife == KnifeGeo.KARAMBIT && Math.abs(f.spinZ) > 1;
         float cx = ring ? -3.25f : grip[0], cy = ring ? -0.15f : grip[1];
@@ -95,23 +103,29 @@ public final class KnifeHand {
         for (int part = 0; part < 3; part++) {
             float angle = part == 1 ? f.a1 : part == 2 ? f.a2 : 0;
             pose.pushPose();
+            if (knife == KnifeGeo.BUTTERFLY && part < 2 && f.ab != 0) {
+                float[] p = KnifeGeo.pivot(knife, 2);
+                pose.translate(p[0], p[1], 0);
+                pose.mulPose(Axis.ZP.rotationDegrees(f.ab));
+                pose.translate(-p[0], -p[1], 0);
+            }
             if (part > 0 && angle != 0) {
                 float[] p = KnifeGeo.pivot(knife, part);
                 pose.translate(p[0], p[1], 0);
                 pose.mulPose(Axis.ZP.rotationDegrees(angle));
                 pose.translate(-p[0], -p[1], 0);
             }
-            submit(pose, nodes, knife, finish, part);
+            submit(pose, nodes, KnifeGeo.get(knife, finish), part);
             pose.popPose();
         }
         pose.popPose();
     }
 
-    private static void submit(PoseStack pose, SubmitNodeCollector nodes, int knife, int finish, int part) {
+    private static void submit(PoseStack pose, SubmitNodeCollector nodes, java.util.List<KnifeGeo.Tri> tris, int part) {
         NeonLayer.ensureWhite();
         nodes.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(NeonLayer.WHITE), (entry, buffer) -> {
             Vector3f n = new Vector3f(), p = new Vector3f();
-            for (KnifeGeo.Tri t : KnifeGeo.get(knife, finish)) {
+            for (KnifeGeo.Tri t : tris) {
                 if (t.part != part) continue;
                 // cieniowanie i połysk liczone w przestrzeni widoku, więc błyszczy się przy obracaniu
                 entry.transformNormal(t.nx, t.ny, t.nz, n).normalize();

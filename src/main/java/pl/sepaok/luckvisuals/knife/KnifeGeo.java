@@ -97,7 +97,7 @@ public final class KnifeGeo {
         private int fin() { return fin; }
         private static Paint flat(int c) { return (x, y) -> c; }
 
-        private static final Paint STEEL = flat(0xc9d2d7), GUN = flat(0x4a5258), BLACK = flat(0x262a31), DARK = flat(0x0a0b0e);
+        private static final Paint STEEL = flat(0xa3adb3), GUN = flat(0x4a5258), BLACK = flat(0x262a31), DARK = flat(0x0a0b0e);
 
         List<Tri> build(int knife) {
             switch (knife) {
@@ -204,6 +204,7 @@ public final class KnifeGeo {
 
         /** Wyciągnięty wielokąt z fazą; rim = grubość samej krawędzi jako ułamek th (ostrze ~0.08). */
         private void part(double[][] pts, double th, double bevel, Paint col, Paint edge, double z, double gloss, double rim) {
+            if (col == blade) bevel *= 0.45; // wąska krawędź ostrza
             double[][] p = spline(pts, 6), q = inset(p, bevel);
             for (int[] t : ears(q)) {
                 face(at(q[t[0]], z + th / 2), at(q[t[1]], z + th / 2), at(q[t[2]], z + th / 2), col, gloss, 0);

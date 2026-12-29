@@ -332,7 +332,8 @@ public final class Modules {
             .mode("knife", "Nóż", 1, pl.sepaok.luckvisuals.knife.KnifeGeo.KNIVES)
             .mode("finish", "Kolor", 2, pl.sepaok.luckvisuals.knife.KnifeGeo.FINISHES)
             .num("scale", "Rozmiar", 1.0, 0.6, 1.5, 0.05).num("speed", "Prędkość animacji", 1.0, 0.5, 2.0, 0.1)
-            .bool("draw", "Animacja wyciągania", true);
+            .bool("draw", "Animacja wyciągania", true)
+            .mode("hand", "Ręka", 0, "Rękawica", "Mój skin");
     public static final Module SYNC = m("sync", "Widoczne u innych", Category.COSMETICS, "Emotki i kosmetyki widzą inni z modem. Wysyła UUID, miejsce emotki i skrót adresu serwera.", false);
     public static final Module JUMP_BLOCKS = m("jump_blocks", "Jump Blocks", Category.WORLD, "Bloki dookoła rozświetlają się po skoku.", true)
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)

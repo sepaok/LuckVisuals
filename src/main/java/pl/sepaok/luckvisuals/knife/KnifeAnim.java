@@ -10,6 +10,7 @@ public final class KnifeAnim {
         public float x, y, z, rx, ry, rz;          // cała ręka z nożem
         public float spinX, spinY, spinZ;          // sam nóż wokół chwytu
         public float a1, a2;                       // części ruchome
+        public float ab;                           // motylek: ostrze z wolną rączką wokół trzymanej
         public float lift;                         // podrzut noża
     }
 
@@ -54,10 +55,9 @@ public final class KnifeAnim {
             switch (knife) {
                 case KnifeGeo.KARAMBIT -> f.spinZ += (float) (720 * (1 - out(k)));
                 case KnifeGeo.BUTTERFLY -> {
-                    // rączki zaczynają złożone na ostrzu i otwierają się jedna po drugiej, nóż robi obrót
-                    f.a1 = (float) (-180 * (1 - smooth((k - 0.1) / 0.4)) + 25 * Math.sin(Math.PI * clamp((k - 0.5) / 0.3)));
-                    f.a2 = (float) (180 * (1 - smooth((k - 0.42) / 0.45)));
-                    f.spinZ += (float) (360 * (1 - out(k / 0.85)));
+                    // złożony w dłoni; ostrze wylatuje z trzymanej rączki, potem wolna rączka domyka się na miejsce
+                    f.ab = (float) (180 * (1 - smooth((k - 0.12) / 0.4)));
+                    f.a1 = (float) (-180 * (1 - smooth((k - 0.4) / 0.4)) + 30 * Math.sin(Math.PI * clamp((k - 0.78) / 0.22)));
                 }
                 case KnifeGeo.FLIP -> {
                     f.a1 = (float) (180 * (1 - span(k, 0.45, 0.8)));
@@ -77,10 +77,9 @@ public final class KnifeAnim {
             switch (knife) {
                 case KnifeGeo.KARAMBIT -> f.spinZ += (float) (360 * span(t, 2.55, 3.35));
                 case KnifeGeo.BUTTERFLY -> {
-                    double w = span(t, 2.4, 2.75) * (1 - span(t, 3.0, 3.35));
-                    f.a2 = (float) (180 * w);
-                    f.a1 = (float) (-60 * Math.sin(Math.PI * clamp((t - 2.5) / 0.8)));
-                    f.spinZ += (float) (360 * span(t, 2.6, 3.4));
+                    double w = span(t, 2.4, 2.75) * (1 - span(t, 2.95, 3.35));
+                    f.ab = (float) (180 * w);
+                    f.a1 = (float) (-180 * span(t, 2.55, 2.85) * (1 - span(t, 2.9, 3.2)));
                 }
                 case KnifeGeo.FLIP -> f.a1 = (float) (180 * span(t, 2.4, 2.7) * (1 - span(t, 2.9, 3.2)));
                 default -> f.lift += (float) (Math.sin(Math.PI * clamp((t - 2.5) / 0.8)) * 0.18);
