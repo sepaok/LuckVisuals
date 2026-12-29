@@ -312,6 +312,7 @@ public final class Modules {
             .num("radius", "Promień", 1.0, 0.6, 2.0, 0.05).num("size", "Rozmiar monet", 1.0, 0.5, 2.0, 0.1)
             .num("speed", "Prędkość", 1.0, 0.2, 3.0, 0.1).num("height", "Wysokość", 1.0, 0.2, 2.0, 0.1)
             .bool("first_person", "Widoczna w pierwszej osobie", false);
+    public static final Module SYNC = m("sync", "Widoczne u innych", Category.COSMETICS, "Emotki i kosmetyki widzą inni z modem. Wysyła UUID, miejsce emotki i skrót adresu serwera.", false);
     public static final Module JUMP_BLOCKS = m("jump_blocks", "Jump Blocks", Category.WORLD, "Bloki dookoła rozświetlają się po skoku.", true)
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)
             .num("radius", "Zasięg", 4.5, 2.0, 9.0, 0.5).num("time", "Czas [s]", 1.1, 0.4, 2.5, 0.1);
@@ -325,7 +326,7 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, SYNC);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

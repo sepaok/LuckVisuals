@@ -7,6 +7,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 import pl.sepaok.luckvisuals.module.Module;
 import pl.sepaok.luckvisuals.module.Modules;
+import pl.sepaok.luckvisuals.net.Sync;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +20,20 @@ public final class CoinAura {
     public static void render(WorldRenderContext context) {
         Module m = Modules.COIN_AURA;
         Minecraft mc = Minecraft.getInstance();
-        if (!m.on() || mc.player == null || mc.player.isInvisible()) return;
-        if (mc.options.getCameraType().isFirstPerson() && !m.b("first_person").value) return;
-        Vec3 pos = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        if (mc.player == null || mc.level == null) return;
+        if (m.on() && (!mc.options.getCameraType().isFirstPerson() || m.b("first_person").value)) around(context, mc.player);
+        var remote = Sync.all();
+        if (remote.isEmpty()) return;
+        for (var player : mc.level.players()) {
+            var r = player == mc.player ? null : remote.get(player.getUUID());
+            if (r != null && r.coins) around(context, player);
+        }
+    }
+
+    private static void around(WorldRenderContext context, Player player) {
+        if (player.isInvisible()) return;
+        Module m = Modules.COIN_AURA;
+        Vec3 pos = player.getPosition(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         Vec3 cam = context.worldState().cameraRenderState.pos;
         double t = (System.currentTimeMillis() % 3600000L) / 1000.0 * m.n("speed").value;
         List<KillShow.Quad> quads = new ArrayList<>();

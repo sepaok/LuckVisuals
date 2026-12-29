@@ -94,6 +94,7 @@ public class LuckVisualsClient implements ClientModInitializer {
                 if (client.screen == null && Modules.EMOTES.on()) client.setScreen(new pl.sepaok.luckvisuals.gui.EmoteWheel(emoteKey));
             }
             pl.sepaok.luckvisuals.emote.Emotes.tick(client);
+            pl.sepaok.luckvisuals.net.Sync.tick(client);
             Effects.tick(client);
             Ghost.tick(client);
             CameraTools.tick(client, zoomKey.isDown());

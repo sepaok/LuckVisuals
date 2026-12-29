@@ -22,6 +22,7 @@ import pl.sepaok.luckvisuals.emote.JointProp;
 import pl.sepaok.luckvisuals.emote.Poses;
 import pl.sepaok.luckvisuals.module.Module;
 import pl.sepaok.luckvisuals.module.Modules;
+import pl.sepaok.luckvisuals.net.Sync;
 
 import java.util.function.Consumer;
 
@@ -69,19 +70,33 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector nodes, int light, AvatarRenderState state, float yRot, float xRot) {
         Module m = Modules.NEON;
-        if (state.isInvisible || !SkinFx.local(state)) return;
-        if (Emotes.current() == Emotes.JOINT) smoking(pose, nodes);
-        if (!m.on()) return;
+        if (state.isInvisible) return;
+        boolean local = SkinFx.local(state);
+        Emotes.State emote = Emotes.of(state);
+        if (emote != null && emote.id() == Emotes.JOINT) smoking(pose, nodes, emote.seconds());
+        Sync.Remote remote = null;
+        if (!local) {
+            var level = Minecraft.getInstance().level;
+            var entity = level == null ? null : level.getEntity(state.id);
+            if (entity != null) remote = Sync.get(entity.getUUID());
+            if (remote == null) return;
+        } else if (!m.on()) return;
         ensureWhite();
         PlayerModel model = getParentModel();
         NeonShapes.Look main = look(false), second = look(true);
+        if (remote != null) { // kolory drugiego gracza
+            main.color = Palette.rgb(remote.n[6] % Palette.NAMES.length, Palette.phase());
+            second.color = Palette.rgb(remote.n[7] % Palette.NAMES.length, Palette.phase());
+        }
         main.walk = second.walk = Math.min(1.0, state.walkAnimationSpeed);
 
-        int back = m.m("back").index, head = m.m("head").index, face = m.m("face").index,
-                arms = m.m("arms").index, feet = m.m("feet").index, aura = m.m("aura").index;
+        int back = remote != null ? remote.n[0] : m.m("back").index, head = remote != null ? remote.n[1] : m.m("head").index,
+                face = remote != null ? remote.n[2] : m.m("face").index, arms = remote != null ? remote.n[3] : m.m("arms").index,
+                feet = remote != null ? remote.n[4] : m.m("feet").index, aura = remote != null ? remote.n[5] : m.m("aura").index;
+        boolean headless = local && Modules.HEADLESS.on();
         if (back > 0) part(pose, nodes, model.body, p -> NeonShapes.back(p, back, main));
-        if (head > 0 && !Modules.HEADLESS.on() || head == 1 || head == 2) part(pose, nodes, model.head, p -> NeonShapes.head(p, head, second));
-        if (face > 0 && !Modules.HEADLESS.on()) part(pose, nodes, model.head, p -> NeonShapes.face(p, face, second));
+        if (head > 0 && !headless || head == 1 || head == 2) part(pose, nodes, model.head, p -> NeonShapes.head(p, head, second));
+        if (face > 0 && !headless) part(pose, nodes, model.head, p -> NeonShapes.face(p, face, second));
         if (arms > 0) {
             part(pose, nodes, model.rightArm, p -> NeonShapes.arm(p, arms, -1, second));
             part(pose, nodes, model.leftArm, p -> NeonShapes.arm(p, arms, 1, second));
@@ -94,8 +109,7 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
     }
 
     /** Joint w dłoni albo w ustach oraz dym. */
-    private void smoking(PoseStack pose, SubmitNodeCollector nodes) {
-        double t = Emotes.seconds();
+    private void smoking(PoseStack pose, SubmitNodeCollector nodes, double t) {
         if (t < 0.8) return; // jeszcze w kieszeni
         ensureWhite();
         PlayerModel model = getParentModel();
