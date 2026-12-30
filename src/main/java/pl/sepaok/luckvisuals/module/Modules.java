@@ -6,6 +6,13 @@ public final class Modules {
     private Modules() {}
     private static Module m(String id, String name, Category c, String d, boolean def) { return new Module(id, name, c, d, def); }
 
+    private static String[] withOriginal(String[] names) {
+        String[] out = new String[names.length + 1];
+        out[0] = "Oryginalny";
+        System.arraycopy(names, 0, out, 1, names.length);
+        return out;
+    }
+
     private static final String[] PARTICLES = {"Mix", "Orb", "Star", "Heart", "Diamond", "Clover", "Flake"};
 
     // ───────── COMBAT ─────────
@@ -279,12 +286,13 @@ public final class Modules {
 
     public static final Module NEON = m("neon", "Neon Cosmetics", Category.COSMETICS, "Neonowe skrzydła, korony, buty i aury na twojej postaci. Przeciągaj je w zakładce Skin.", false)
             .mode("back", "Plecy", 0, "—", "Seraph", "Butterfly", "Dragon", "Blade", "Sun Wheel", "Cape", "Swords")
-            .mode("head", "Głowa", 0, "—", "Crown", "Halo", "Horns", "Neon Hat")
+            .mode("head", "Głowa", 0, "—", "Crown", "Halo", "Horns", "Neon Hat", "Ice Horns", "Fire Horns")
             .mode("face", "Twarz", 0, "—", "Visor", "Headband")
             .mode("arms", "Ręce", 0, "—", "Rings", "Claws")
             .mode("feet", "Stopy", 0, "—", "Sneakers", "Ankle Rings", "Wing Shoes")
             .mode("aura", "Aura", 0, "—", "Orbit", "Comet", "Floor Ring")
             .color("color", "Kolor", 11).bool("one_color", "Jeden kolor", true).color("color2", "Drugi kolor", 7)
+            .mode("horn_color", "Kolor rogów", 0, withOriginal(pl.sepaok.luckvisuals.Palette.NAMES))
             .bool("filled", "Wypełnienie", true).num("glow", "Poświata", 0.7, 0.0, 1.0, 0.05)
             .num("motion", "Ruch", 1.0, 0.0, 2.0, 0.1).num("scale", "Rozmiar", 1.0, 0.6, 1.5, 0.05)
             .mode("effect", "Efekt", 0, "Stały", "Płynący", "Oddech");

@@ -102,7 +102,12 @@ public final class Sync {
         o.addProperty("y", e == null ? 0 : e.y());
         o.addProperty("z", e == null ? 0 : e.z());
         JsonArray n = new JsonArray();
-        for (String id : new String[]{"back", "head", "face", "arms", "feet", "aura"}) n.add(share && neon.on() ? neon.m(id).index : 0);
+        // kolor rogów jedzie w wolnych bitach pól „plecy" i „twarz", żeby nie zmieniać serwera
+        int horn = neon.m("horn_color").index;
+        for (String id : new String[]{"back", "head", "face", "arms", "feet", "aura"}) {
+            int extra = id.equals("back") ? (horn % 8) * 8 : id.equals("face") ? (horn / 8) * 4 : 0;
+            n.add(share && neon.on() ? neon.m(id).index + extra : 0);
+        }
         n.add(share ? neon.m("color").index : 0);
         n.add(!share ? 0 : neon.b("one_color").value ? neon.m("color").index : neon.m("color2").index);
         o.add("n", n);

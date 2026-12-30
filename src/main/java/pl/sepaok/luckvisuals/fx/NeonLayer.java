@@ -63,8 +63,14 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         l.motion = m.n("motion").value;
         l.scale = m.n("scale").value;
         l.effect = m.m("effect").index;
+        l.horn = hornColor(m.m("horn_color").index);
         l.time = (System.currentTimeMillis() % 3600000L) / 1000.0;
         return l;
+    }
+
+    /** 0 = oryginalny kolor, dalej pozycje z palety. */
+    private static int hornColor(int choice) {
+        return choice <= 0 || choice > Palette.NAMES.length ? -1 : Palette.rgb(choice - 1, Palette.phase());
     }
 
     @Override
@@ -90,8 +96,9 @@ public final class NeonLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         }
         main.walk = second.walk = Math.min(1.0, state.walkAnimationSpeed);
 
-        int back = remote != null ? remote.n[0] : m.m("back").index, head = remote != null ? remote.n[1] : m.m("head").index,
-                face = remote != null ? remote.n[2] : m.m("face").index, arms = remote != null ? remote.n[3] : m.m("arms").index,
+        if (remote != null) main.horn = second.horn = hornColor(remote.n[0] / 8 + 8 * (remote.n[2] / 4));
+        int back = remote != null ? remote.n[0] % 8 : m.m("back").index, head = remote != null ? remote.n[1] : m.m("head").index,
+                face = remote != null ? remote.n[2] % 4 : m.m("face").index, arms = remote != null ? remote.n[3] : m.m("arms").index,
                 feet = remote != null ? remote.n[4] : m.m("feet").index, aura = remote != null ? remote.n[5] : m.m("aura").index;
         boolean headless = local && Modules.HEADLESS.on();
         if (back > 0) part(pose, nodes, model.body, p -> NeonShapes.back(p, back, main));
