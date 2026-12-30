@@ -96,7 +96,7 @@ public final class HudNew {
     public static void streak(GuiGraphics g, Minecraft mc, int W) {
         Module m = Modules.KILL_STREAK;
         long age = System.currentTimeMillis() - streakAt;
-        if (streakAt == 0 || streak < m.n("from").i() || age > 2500) return;
+        if (streakAt == 0 || streak < m.n("from").i() || age > 2500 + pl.sepaok.luckvisuals.fx.TextFx.duration()) return;
         Font f = mc.font;
         String[] names = {"", "PIERWSZA KREW", "DOUBLE KILL", "TRIPLE KILL", "QUADRA KILL", "PENTA KILL"};
         String s = (streak < names.length ? names[streak] : "NIE DO ZATRZYMANIA") + "  x" + streak;
@@ -105,7 +105,8 @@ public final class HudNew {
         g.pose().translate(W / 2f, 62f);
         float sc = m.n("size").f() * (1f + 0.5f * pop * pop);
         g.pose().scale(sc, sc);
-        Draw.str(g, f, s, -f.width(s) / 2, -4, 0xFF000000 | Palette.rgb(m.m("color").index, Palette.phase()), true);
+        int rgb = Palette.rgb(m.m("color").index, Palette.phase());
+        pl.sepaok.luckvisuals.fx.TextFx.draw(g, f, s, -f.width(s) / 2, -4, i -> rgb, 1f, true, (age - 2500) / (float) pl.sepaok.luckvisuals.fx.TextFx.duration());
         g.pose().popMatrix();
     }
 }

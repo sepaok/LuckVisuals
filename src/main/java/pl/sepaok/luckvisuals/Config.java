@@ -13,7 +13,40 @@ public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("luckvisuals.json"); }
 
-    public static void save() {
+    private static Path profiles() { return FabricLoader.getInstance().getConfigDir().resolve("luckvisuals-configs"); }
+
+    public static String clean(String name) { return name.replaceAll("[^\\p{L}\\p{N} _-]", "").trim(); }
+
+    public static java.util.List<String> list() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try (var files = Files.list(profiles())) {
+            files.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".json")).forEach(n -> out.add(n.substring(0, n.length() - 5)));
+        } catch (Exception ignored) {}
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    public static boolean saveAs(String name) {
+        if (clean(name).isEmpty()) return false;
+        try { Files.createDirectories(profiles()); } catch (Exception e) { return false; }
+        return write(profiles().resolve(clean(name) + ".json"));
+    }
+
+    public static boolean loadFrom(String name) {
+        boolean ok = read(profiles().resolve(clean(name) + ".json"));
+        if (ok) save();
+        return ok;
+    }
+
+    public static void delete(String name) {
+        try { Files.deleteIfExists(profiles().resolve(clean(name) + ".json")); } catch (Exception ignored) {}
+    }
+
+    public static void save() { write(path()); }
+
+    public static void load() { read(path()); }
+
+    private static boolean write(Path file) {
         try {
             JsonObject root = new JsonObject();
             for (Module m : Modules.ALL) {
@@ -31,14 +64,14 @@ public final class Config {
             com.google.gson.JsonArray fav = new com.google.gson.JsonArray();
             for (Module m : Modules.ALL) if (m.favorite) fav.add(m.id);
             root.add("_fav", fav);
-            Files.writeString(path(), GSON.toJson(root));
-        } catch (Exception ignored) {}
+            Files.writeString(file, GSON.toJson(root));
+            return true;
+        } catch (Exception e) { return false; }
     }
 
-    public static void load() {
+    private static boolean read(Path p) {
         try {
-            Path p = path();
-            if (!Files.exists(p)) return;
+            if (!Files.exists(p)) return false;
             JsonObject root = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             if (root.has("_hud")) HudLayout.fromJson(root.getAsJsonObject("_hud"));
             if (root.has("_fav")) {
@@ -58,6 +91,7 @@ public final class Config {
                     else if (s instanceof ColorSetting cs) { JsonArray c = o.getAsJsonArray(s.id); for (int i = 0; i < 3; i++) cs.hsv[i] = c.get(i).getAsFloat(); }
                 }
             }
-        } catch (Exception ignored) {}
+            return true;
+        } catch (Exception e) { return false; }
     }
 }

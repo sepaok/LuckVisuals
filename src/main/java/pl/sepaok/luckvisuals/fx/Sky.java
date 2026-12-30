@@ -14,7 +14,7 @@ public final class Sky {
     private Sky() {}
 
     // preset: góra nieba, horyzont
-    private static final int[][] PRESETS = {{0x6C8FD8, 0xFF9A5C}, {0x04050F, 0x120E2C}, {0x3B1466, 0xFF62C0}, {0x39B8FF, 0xFFD59A}};
+    private static final int[][] PRESETS = {{0x6C8FD8, 0xFF9A5C}, {0x04050F, 0x120E2C}, {0x3B1466, 0xFF62C0}, {0x39B8FF, 0xFFD59A}, {0x140903, 0x54280A}, {0x17052E, 0x56128F}, {0x020830, 0x0C3AB4}};
 
     private static boolean active;
     private static int top, horizon;
@@ -43,6 +43,7 @@ public final class Sky {
             case 1: sun = 180f; stars = 1f; glowAlpha = 0; break;        // kosmos: słońce pod horyzontem
             case 2: sun = 255f; stars = 0.9f; glowAlpha = 200; break;    // glamour
             case 3: sun = 325f; stars = 0f; glowAlpha = 90; break;       // jasny dzień
+            case 4, 5, 6: sun = 180f; stars = 0f; glowAlpha = 0; break; // całe niebo rysuje shader
             default: sun = 283f; stars = 0.15f; glowAlpha = 255;         // wschód słońca
         }
         state.sunAngle = sun * unit;
@@ -57,11 +58,21 @@ public final class Sky {
     public static void tintFog(Camera camera, Vector4f color) {
         if (!active || !Modules.CUSTOM_SKY.on() || color == null || camera.getFluidInCamera() != FogType.NONE) return;
         // kosmos: mgła zawsze w kolorze nieba, żeby horyzont był bez szwu
-        float k = Modules.CUSTOM_SKY.m("preset").index == 1 ? 1f : Modules.CUSTOM_SKY.n("fog").f();
+        float k = Modules.CUSTOM_SKY.m("preset").index == 1 || Modules.CUSTOM_SKY.m("preset").index >= 4 ? 1f : Modules.CUSTOM_SKY.n("fog").f();
         int mix = Fx3D.blend(top, horizon, 0.55);
         color.x += (((mix >> 16) & 255) / 255f - color.x) * k;
         color.y += (((mix >> 8) & 255) / 255f - color.y) * k;
         color.z += ((mix & 255) / 255f - color.z) * k;
+    }
+
+    private static final int[] ENERGY = {0xFFA424, 0xC85CFF, 0x4FB4FF};
+
+    /** Kolor błyskawic / mgławic: własny z palety albo domyślny dla nowych nieb. */
+    public static int energy() {
+        Module m = Modules.CUSTOM_SKY;
+        int preset = m.m("preset").index;
+        if (preset >= 4 && !m.b("own_colors").value) return ENERGY[preset - 4];
+        return Palette.rgb(m.m("color3").index, Palette.phase());
     }
 
     public static boolean active() { return active; }

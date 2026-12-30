@@ -1,0 +1,52 @@
+{
+  "hit.skeet": {
+    "sounds": [
+      "luckvisuals:hit/skeet"
+    ]
+  },
+  "hit.bubble": {
+    "sounds": [
+      "luckvisuals:hit/bubble"
+    ]
+  },
+  "hit.coin": {
+    "sounds": [
+      "luckvisuals:hit/coin"
+    ]
+  },
+  "hit.crystal": {
+    "sounds": [
+      "luckvisuals:hit/crystal"
+    ]
+  },
+  "hit.punch": {
+    "sounds": [
+      "luckvisuals:hit/punch"
+    ]
+  },
+  "hit.laser": {
+    "sounds": [
+      "luckvisuals:hit/laser"
+    ]
+  },
+  "hit.wood": {
+    "sounds": [
+      "luckvisuals:hit/wood"
+    ]
+  },
+  "hit.pop": {
+    "sounds": [
+      "luckvisuals:hit/pop"
+    ]
+  },
+  "hit.metal": {
+    "sounds": [
+      "luckvisuals:hit/metal"
+    ]
+  },
+  "hit.drop": {
+    "sounds": [
+      "luckvisuals:hit/drop"
+    ]
+  }
+}

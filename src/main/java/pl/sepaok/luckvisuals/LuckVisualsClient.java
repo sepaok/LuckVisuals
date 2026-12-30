@@ -38,11 +38,17 @@ public class LuckVisualsClient implements ClientModInitializer {
     private static KeyMapping openGui;
     private static KeyMapping openHud;
     private static KeyMapping zoomKey;
+    private static KeyMapping emoteKey;
+    private static KeyMapping inspectKey;
+    private static KeyMapping wpAddKey;
+    private static KeyMapping wpRemoveKey;
     private static volatile int pendingScreen = 0; // 1 = GUI, 2 = edytor HUD
 
     @Override
     public void onInitializeClient() {
         Config.load();
+        pl.sepaok.luckvisuals.fx.NeonLayer.register();
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.KillShow::render);
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main"));
         openGui = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -54,7 +60,21 @@ public class LuckVisualsClient implements ClientModInitializer {
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.luckvisuals.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> { CameraTools.restoreAll(c); pl.sepaok.luckvisuals.lyrics.MediaWatcher.stop(); });
+        inspectKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.inspect", InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_F6, category));
+
+        wpAddKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.wp_add", InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_N, category));
+        wpRemoveKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.wp_remove", InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE, category));
+
+        emoteKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.luckvisuals.emote", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.emote.Emotes::renderWorld);
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.Lyrics::renderDeep);
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.CoinAura::render);
+
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> { CameraTools.restoreAll(c); pl.sepaok.luckvisuals.fx.MiscTweaks.restoreSneak(c); pl.sepaok.luckvisuals.lyrics.MediaWatcher.stop(); });
 
         ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> {
             var m = Modules.BLOCK_SHOCKWAVE;
@@ -81,7 +101,19 @@ public class LuckVisualsClient implements ClientModInitializer {
                 client.setScreen(pendingScreen == 1 ? new DeckScreen() : new HudEditorScreen());
                 pendingScreen = 0;
             }
+            while (emoteKey.consumeClick()) {
+                if (client.screen == null && Modules.EMOTES.on()) client.setScreen(new pl.sepaok.luckvisuals.gui.EmoteWheel(emoteKey));
+            }
+            pl.sepaok.luckvisuals.emote.Emotes.tick(client);
+            while (inspectKey.consumeClick()) if (client.screen == null) pl.sepaok.luckvisuals.knife.KnifeHand.inspect();
+            pl.sepaok.luckvisuals.knife.KnifeHand.tick(client);
+            pl.sepaok.luckvisuals.net.Sync.tick(client);
+            pl.sepaok.luckvisuals.world.TimeChanger.tick(client);
             Effects.tick(client);
+            while (wpAddKey.consumeClick()) if (client.screen == null && Modules.WAYPOINTS.on()) pl.sepaok.luckvisuals.world.Waypoints.add(client, null);
+            while (wpRemoveKey.consumeClick()) if (client.screen == null && Modules.WAYPOINTS.on()) pl.sepaok.luckvisuals.world.Waypoints.removeNearest(client);
+            pl.sepaok.luckvisuals.world.Waypoints.tick(client);
+            pl.sepaok.luckvisuals.fx.MiscTweaks.tick(client);
             Ghost.tick(client);
             CameraTools.tick(client, zoomKey.isDown());
             pl.sepaok.luckvisuals.fx.Lyrics.tick();
@@ -142,6 +174,15 @@ public class LuckVisualsClient implements ClientModInitializer {
                 })
                 .then(ClientCommandManager.literal("gui").executes(ctx -> { pendingScreen = 1; return 1; }))
                 .then(ClientCommandManager.literal("hud").executes(ctx -> { pendingScreen = 2; return 1; }))
+                .then(ClientCommandManager.literal("wp")
+                        .executes(ctx -> { say(ctx.getSource(), "/luck wp add <nazwa> | remove | clear  (włącz moduł Waypointy)"); return 1; })
+                        .then(ClientCommandManager.literal("add")
+                                .executes(ctx -> { say(ctx.getSource(), "Dodano: " + pl.sepaok.luckvisuals.world.Waypoints.add(Minecraft.getInstance(), null)); return 1; })
+                                .then(ClientCommandManager.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                        .executes(ctx -> { say(ctx.getSource(), "Dodano: " + pl.sepaok.luckvisuals.world.Waypoints.add(Minecraft.getInstance(),
+                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"))); return 1; })))
+                        .then(ClientCommandManager.literal("remove").executes(ctx -> { String n = pl.sepaok.luckvisuals.world.Waypoints.removeNearest(Minecraft.getInstance()); say(ctx.getSource(), n == null ? "Brak punktów." : "Usunięto: " + n); return 1; }))
+                        .then(ClientCommandManager.literal("clear").executes(ctx -> { say(ctx.getSource(), "Usunięto punktów: " + pl.sepaok.luckvisuals.world.Waypoints.clear(Minecraft.getInstance())); return 1; })))
                 .then(ClientCommandManager.literal("ghost")
                         .executes(ctx -> { Ghost.spawn(Minecraft.getInstance(), false); say(ctx.getSource(), "Ghost zrespiony – możesz go bić."); return 1; })
                         .then(ClientCommandManager.literal("armor").executes(ctx -> { Ghost.spawn(Minecraft.getInstance(), true); say(ctx.getSource(), "Ghost w zbroi zrespiony."); return 1; }))

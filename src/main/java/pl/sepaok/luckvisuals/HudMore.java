@@ -73,15 +73,16 @@ public final class HudMore {
         while (it.hasNext()) {
             Toast t = it.next();
             long age = now - t.start;
-            if (age > life + 300) { it.remove(); continue; }
-            float in = Math.min(1f, age / 220f), out = age > life ? 1f - (age - life) / 300f : 1f;
+            long fade = pl.sepaok.luckvisuals.fx.TextFx.duration();
+            if (age > life + fade) { it.remove(); continue; }
+            float in = Math.min(1f, age / 220f), gone = age > life ? (age - life) / (float) fade : 0f, out = 1f - gone;
             int w = f.width(t.text) + 24, h = 18;
             int x = (int) (W - w - 6 + (1f - in) * (w + 10));
             Theme.alpha = base * Math.max(0f, Math.min(in, out));
             g.pose().pushMatrix();
             Draw.panel(g, x, y - h, w, h);
             Draw.fill(g, x + 3, y - h + 4, x + 5, y - 4, 0xFF000000 | t.color);
-            Draw.str(g, f, t.text, x + 11, y - h + 5, Theme.TEXT, true);
+            pl.sepaok.luckvisuals.fx.TextFx.draw(g, f, t.text, x + 11, y - h + 5, i -> Theme.TEXT, base, true, gone);
             g.pose().popMatrix();
             y -= Math.round((h + 4) * Math.min(in, out));
         }

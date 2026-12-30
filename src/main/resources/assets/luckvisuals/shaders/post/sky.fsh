@@ -2,6 +2,7 @@
 
 // Luck Visuals sky: stars, nebula, milky way, planets, meteors. Drawn only on sky pixels (depth == 1).
 uniform sampler2D DepthSampler;
+uniform sampler2D SceneSampler;
 
 layout(std140) uniform SkyConfig {
     vec4 RightTan;   // camera right, tan(half fov x)
@@ -157,6 +158,65 @@ vec3 meteor(vec3 d, float slot) {
     return mix(Accent.rgb, vec3(1.0), k) * exp(-dist * dist / (w * w)) * k * sin(f * 3.14159);
 }
 
+// flowing domain-warped noise on a dome, used by the plasma and nebula skies
+float warped(vec2 uv, float t) {
+    vec2 w = vec2(fbm(vec3(uv, t), 3), fbm(vec3(uv + 5.2, t * 1.3), 3));
+    return fbm(vec3(uv + (w - 0.5) * 2.6, t * 0.6), 4);
+}
+
+// glowing electric veins
+vec3 plasmaSky(vec3 d) {
+    vec2 uv = d.xz / (abs(d.y) + 0.45);
+    float t = FwdTime.w * 0.06;
+    float v1 = 1.0 - abs(2.0 * warped(uv * 1.5, t) - 0.96);
+    float v2 = 1.0 - abs(2.0 * warped(uv * 2.7 + 9.0, t * 1.4) - 0.96);
+    vec3 base = mix(Horizon.rgb, TopPreset.rgb, smoothstep(0.0, 0.7, d.y));
+    float glow = pow(clamp(v1, 0.0, 1.0), 7.0) * 0.55 + pow(clamp(v2, 0.0, 1.0), 14.0) * 0.35;
+    float core = pow(clamp(v1, 0.0, 1.0), 40.0) + pow(clamp(v2, 0.0, 1.0), 70.0) * 0.5;
+    float fade = smoothstep(-0.02, 0.20, d.y);
+    vec3 col = base + Accent.rgb * glow * Opts.x * fade;
+    return col + mix(Accent.rgb, vec3(1.0, 0.97, 0.88), 0.7) * core * Opts.x * fade;
+}
+
+// silky nebula clouds
+vec3 nebulaSky(vec3 d) {
+    vec2 uv = d.xz / (abs(d.y) + 0.30);
+    float t = FwdTime.w * 0.03;
+    float a = warped(uv * 1.1, t);
+    float b = warped(uv * 2.4 + 13.0, t * 1.5);
+    vec3 col = mix(TopPreset.rgb, Horizon.rgb, smoothstep(0.30, 0.68, a));
+    col = mix(col, Accent.rgb, smoothstep(0.46, 0.74, a) * 0.85 * Opts.x);
+    float silk = pow(clamp(1.0 - abs(2.0 * b - 0.96), 0.0, 1.0), 6.0);
+    col += mix(Accent.rgb, vec3(1.0), 0.35) * silk * 0.55 * Opts.x * smoothstep(0.35, 0.65, a);
+    return mix(Horizon.rgb * 0.8, col, smoothstep(-0.02, 0.28, d.y));
+}
+
+// deep blue night with a spiral galaxy and lit clouds
+vec3 galaxySky(vec3 d) {
+    float t = FwdTime.w;
+    vec3 col = mix(Horizon.rgb * 0.75, TopPreset.rgb, smoothstep(0.02, 0.55, d.y));
+    float n = fbm(d * 2.6 + vec3(t * 0.004, 0.0, 0.0), 5);
+    col += Accent.rgb * pow(smoothstep(0.46, 0.80, n), 1.7) * 0.75 * Opts.x;
+    vec3 q = vec3(d.x, d.y * 3.2, d.z) / (abs(d.y) + 0.35);
+    float cl = smoothstep(0.50, 0.78, fbm(q * 2.2 + vec3(t * 0.008, 0.0, 0.0), 5)) * (1.0 - smoothstep(0.22, 0.55, d.y));
+    col = mix(col, mix(Accent.rgb, TopPreset.rgb, 0.35), cl * 0.8);
+    col += (stars(d, 95.0, 0.16, 1.0, Accent.rgb) + stars(d, 40.0, 0.11, 1.5, Accent.rgb) + stars(d, 17.0, 0.08, 2.2, Accent.rgb)) * Horizon.w;
+    vec3 c = dirOf(-0.75, 0.72);
+    if (dot(d, c) > 0.5) {
+        vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), c));
+        vec3 up = cross(c, side);
+        vec2 p = vec2(dot(d, side), dot(d, up)) / (dot(d, c) * 0.42 * Opts.z);
+        p = vec2(p.x * 0.82 + p.y * 0.57, (-p.x * 0.57 + p.y * 0.82) * 1.7);
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+        float arm = 0.5 + 0.5 * cos(ang * 2.0 - log(r + 0.04) * 7.0 + t * 0.05);
+        float grain = 0.55 + 0.9 * fbm(vec3(p * 7.0, 2.0), 4);
+        float disc = exp(-r * 2.6) * (0.25 + 1.5 * pow(arm, 2.5)) * grain;
+        col += mix(Accent.rgb, vec3(0.92, 0.96, 1.0), exp(-r * 2.0)) * disc * 1.3 + vec3(1.0, 0.96, 0.9) * exp(-r * r * 45.0);
+    }
+    return mix(Horizon.rgb * 0.75, col, smoothstep(-0.02, 0.16, d.y));
+}
+
 // sky seen in direction d: rgb and coverage over the game's own sky
 vec4 skyColor(vec3 d) {
     int preset = int(TopPreset.w + 0.5);
@@ -164,7 +224,10 @@ vec4 skyColor(vec3 d) {
     vec3 col = vec3(0.0);
     float alpha = 0.0;
 
-    if (preset == 1) { // space: replaces the whole sky
+    if (preset >= 4) { // full custom skies
+        col = preset == 4 ? plasmaSky(d) : preset == 5 ? nebulaSky(d) : galaxySky(d);
+        alpha = 1.0;
+    } else if (preset == 1) { // space: replaces the whole sky
         vec3 haze = mix(TopPreset.rgb, Horizon.rgb, 0.55);
         col = mix(Horizon.rgb * 1.25, TopPreset.rgb, smoothstep(-0.05, 0.75, d.y));
         // milky way
@@ -206,7 +269,7 @@ vec4 skyColor(vec3 d) {
         }
     }
 
-    if (Accent.w > 0.5) {
+    if (Accent.w > 0.5 && preset < 4) {
         float k = preset == 1 ? 1.0 : preset == 2 ? 0.75 : 0.45;
         vec3 before = col;
         float a0 = alpha;
@@ -218,7 +281,7 @@ vec4 skyColor(vec3 d) {
         alpha = mix(a0, alpha, smoothstep(-0.02, 0.10, d.y));
     }
 
-    if (Opts.y > 0.5 && (preset == 1 || preset == 2)) {
+    if (Opts.y > 0.5 && (preset == 1 || preset == 2 || preset == 6)) {
         vec3 m = meteor(d, 0.0) + meteor(d, 1.0);
         float a = clamp(max(m.r, max(m.g, m.b)), 0.0, 1.0) * high;
         col = mix(col, m / max(a, 0.001), a);
@@ -257,9 +320,34 @@ void main() {
     vec2 ripple = vec2(noise(p) - 0.5, noise(p + 19.0) - 0.5) * 0.045;
     vec3 r = normalize(vec3(d.x + ripple.x, -d.y, d.z + ripple.y));
 
+    // screen space reflection of blocks and players: march along the mirrored ray
+    vec3 hit = vec3(0.0);
+    float found = 0.0;
+    float travel = 0.12, stride = 0.16;
+    for (int i = 0; i < 40; i++) {
+        vec3 q = pos + r * travel;
+        float z = dot(q, FwdTime.xyz);
+        if (z < 0.06) break;
+        vec2 uv = vec2(dot(q, RightTan.xyz) / (z * RightTan.w), dot(q, UpTan.xyz) / (z * UpTan.w)) * 0.5 + 0.5;
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
+        float sd = texture(DepthSampler, uv).r;
+        if (sd < 0.999999) {
+            float sz = 0.05 / (1.0 - sd);
+            if (z > sz && z - sz < stride * 2.5 + 0.4) {
+                hit = texture(SceneSampler, uv).rgb;
+                vec2 edge = smoothstep(vec2(0.0), vec2(0.06), uv) * (1.0 - smoothstep(vec2(0.94), vec2(1.0), uv));
+                found = edge.x * edge.y;
+                break;
+            }
+        }
+        travel += stride;
+        stride *= 1.09;
+    }
+
     vec4 sky = skyColor(r);
     vec3 base = mix(Horizon.rgb, TopPreset.rgb, smoothstep(0.0, 0.75, r.y));
     vec3 mirrored = mix(base, sky.rgb, sky.a) * 1.1;
+    mirrored = mix(mirrored, hit, found);
     float fresnel = 0.45 + 0.55 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 3.0);
     float k = clamp(CamMirror.w * fresnel * flatness * fade, 0.0, 0.92);
     fragColor = vec4(clamp(mirrored + dither, 0.0, 1.0), k);

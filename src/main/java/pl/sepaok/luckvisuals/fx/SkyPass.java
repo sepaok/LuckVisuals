@@ -11,6 +11,8 @@ import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -32,6 +34,8 @@ public final class SkyPass {
 
     private static RenderPipeline pipeline;
     private static GpuBuffer config;
+    private static GpuTexture copy;
+    private static GpuTextureView copyView;
     private static final long START = System.nanoTime();
     private static boolean failed, wasOn;
 
@@ -61,6 +65,7 @@ public final class SkyPass {
                     .withVertexShader("core/screenquad")
                     .withFragmentShader(Identifier.fromNamespaceAndPath("luckvisuals", "post/sky"))
                     .withSampler("DepthSampler")
+                    .withSampler("SceneSampler")
                     .withUniform("SkyConfig", UniformType.UNIFORM_BUFFER)
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .build();
@@ -79,8 +84,15 @@ public final class SkyPass {
         if (cot > 0.15 && cot < 40.0) ty = 1.0 / cot;
 
         CommandEncoder encoder = device.createCommandEncoder();
+        // kopia obrazu świata: z niej podłoga bierze odbicia bloków i graczy
+        if (copy == null || copy.getWidth(0) != w || copy.getHeight(0) != h) {
+            if (copy != null) { copyView.close(); copy.close(); }
+            copy = device.createTexture("luckvisuals sky copy", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, TextureFormat.RGBA8, w, h, 1, 1);
+            copyView = device.createTextureView(copy);
+        }
+        if (m.n("reflect").value > 0) encoder.copyTextureToTexture(color.texture(), copy, 0, 0, 0, 0, 0, w, h);
         if (config == null) config = device.createBuffer(() -> "luckvisuals sky", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 128L);
-        int top = Sky.top(), hor = Sky.horizon(), accent = Palette.rgb(m.m("color3").index, Palette.phase());
+        int top = Sky.top(), hor = Sky.horizon(), accent = Sky.energy();
         float time = (float) (((System.nanoTime() - START) / 1e9) % 3600.0);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             Std140Builder b = Std140Builder.onStack(stack, 128);
@@ -98,6 +110,7 @@ public final class SkyPass {
             pass.setPipeline(pipeline);
             pass.setUniform("SkyConfig", config);
             pass.bindTexture("DepthSampler", depth, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            pass.bindTexture("SceneSampler", copyView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.draw(0, 3);
         }
     }
