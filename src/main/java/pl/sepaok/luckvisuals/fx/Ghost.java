@@ -2,6 +2,10 @@ package pl.sepaok.luckvisuals.fx;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -89,9 +93,8 @@ public final class Ghost {
         float str = p.getAttackStrengthScale(0.5f);
         p.resetAttackStrengthTicker();
         if (g.invuln > 0) return true;
-        double dmg = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + str * str * 0.8);
-        if (crit && str > 0.9f) dmg *= 1.5;
-        dmg *= g.armor ? 0.7 : 1.0;
+        double dmg = damage(p.getMainHandItem(), p, str, crit);
+        if (g.armor) dmg = afterArmor(dmg, 20.0, 12.0); // pełny netherite
         g.e.setHealth((float) Math.max(0, g.e.getHealth() - dmg));
         g.invuln = 10;
         g.e.hurtTime = 10; g.e.hurtDuration = 10;
@@ -106,6 +109,34 @@ public final class Ghost {
             Sfx.play(SoundEvents.PLAYER_DEATH, 1.0f, 1.0f);
         }
         return true;
+    }
+
+    /** Obrażenia jak na serwerze. Klient nie dostaje ATTACK_DAMAGE, więc liczymy z przedmiotu w ręce. */
+    private static double damage(ItemStack stack, Player p, float charge, boolean crit) {
+        double base = 1.0, add = 0, mulBase = 0, mulTotal = 1;
+        for (var entry : stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+            if (!entry.attribute().equals(Attributes.ATTACK_DAMAGE) || !entry.slot().test(EquipmentSlot.MAINHAND)) continue;
+            var mod = entry.modifier();
+            switch (mod.operation()) {
+                case ADD_VALUE -> add += mod.amount();
+                case ADD_MULTIPLIED_BASE -> mulBase += mod.amount();
+                case ADD_MULTIPLIED_TOTAL -> mulTotal *= 1 + mod.amount();
+            }
+        }
+        var strength = p.getEffect(MobEffects.STRENGTH);
+        if (strength != null) add += 3 * (strength.getAmplifier() + 1);
+        var weakness = p.getEffect(MobEffects.WEAKNESS);
+        if (weakness != null) add -= 4 * (weakness.getAmplifier() + 1);
+        double dmg = Math.max(0, (base + add) * (1 + mulBase) * mulTotal) * (0.2 + charge * charge * 0.8);
+        if (crit && charge > 0.9f) dmg *= 1.5;
+        for (var e : stack.getEnchantments().entrySet())
+            if (e.getKey().is(Enchantments.SHARPNESS)) dmg += (0.5 * e.getIntValue() + 0.5) * charge;
+        return dmg;
+    }
+
+    private static double afterArmor(double dmg, double armor, double toughness) {
+        double eff = Math.min(20, Math.max(armor / 5, armor - 4 * dmg / (toughness + 8)));
+        return dmg * (1 - eff / 25);
     }
 
     public static void tick(Minecraft mc) {
