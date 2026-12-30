@@ -15,7 +15,7 @@ public final class KnifeGeo {
     public static final String[] KNIVES = {"Karambit", "Motylkowy", "Bagnet", "Flip", "Sztylet"};
     public static final String[] FINISHES = {"Ruby", "Sapphire", "Emerald", "Black Pearl", "Bright Water", "Fade",
             "Marble Fade", "Doppler", "Tiger Tooth", "Stal",
-            "Crimson", "Lore", "Autotronic"};
+            "Crimson", "Lore", "Autotronic", "Czarny", "Biały"};
     public static final int KARAMBIT = 0, BUTTERFLY = 1, BAYONET = 2, FLIP = 3, STILETTO = 4;
 
     public static final class Tri {
@@ -91,13 +91,15 @@ public final class KnifeGeo {
                 double u = Math.abs(((x + y) % 0.95 + 0.95) % 0.95 - 0.475), w = Math.abs(((x - y) % 0.95 + 0.95) % 0.95 - 0.475);
                 yield u < 0.13 || w < 0.13 ? 0xaeb8c0 : 0x16181d;
             }
+            case 13 -> ramp(0.5 + 0.4 * swirl, 0x0b0c0f, 0x15171b, 0x23262c);
+            case 14 -> ramp(0.5 + 0.4 * swirl, 0xd9dee3, 0xf1f3f5, 0xffffff);
             default -> ramp(0.5 + y * 0.35, 0x77838a, 0xaab4ba, 0xdfe6ea);
         };
     }
 
     /** Kolor wstawek na rękojeści. */
     public static int accent(int f) {
-        return new int[]{0xd4153a, 0x1f66f0, 0x10b863, 0x4b2a86, 0x2aa7d8, 0xe0487a, 0xf08a24, 0x9b2bd0, 0xf5a81c, 0x8a969e, 0xc8121f, 0xd9aa2b, 0xe0262f}[f];
+        return new int[]{0xd4153a, 0x1f66f0, 0x10b863, 0x4b2a86, 0x2aa7d8, 0xe0487a, 0xf08a24, 0x9b2bd0, 0xf5a81c, 0x8a969e, 0xc8121f, 0xd9aa2b, 0xe0262f, 0x17191d, 0xf2f4f6}[f];
     }
 
     private interface Paint { int at(double x, double y); }
@@ -260,6 +262,8 @@ public final class KnifeGeo {
         /** Wyciągnięty wielokąt z fazą; rim = grubość samej krawędzi jako ułamek th (ostrze ~0.08). */
         private void part(double[][] pts, double th, double bevel, Paint col, Paint edge, double z, double gloss, double rim) {
             if (col == blade) bevel *= 0.45; // wąska krawędź ostrza
+            if (col != blade) col = tint(col);
+            edge = tint(edge);
             double[][] p = spline(pts, 6), q = inset(p, bevel);
             for (int[] t : ears(q)) {
                 face(at(q[t[0]], z + th / 2), at(q[t[1]], z + th / 2), at(q[t[2]], z + th / 2), col, gloss, 0);
@@ -277,6 +281,16 @@ public final class KnifeGeo {
             }
         }
 
+        /** Czarne i białe wykończenie obejmują też rękojeść i okucia; jasność detali zostaje, żeby było je widać. */
+        private Paint tint(Paint p) {
+            if (fin != 13 && fin != 14) return p;
+            return (x, y) -> {
+                int c = p.at(x, y), lum = (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255)) / 3;
+                int v = fin == 13 ? (lum < 20 ? 5 : 12 + lum / 4) : (lum < 20 ? 108 : 222 + lum / 7);
+                return v << 16 | v << 8 | v;
+            };
+        }
+
         private static double[] at(double[] p, double z) { return new double[]{p[0], p[1], z}; }
 
         private void disc(double x, double y, double r, double th, Paint col) {
@@ -286,6 +300,7 @@ public final class KnifeGeo {
         }
 
         private void ring(double x, double y, double r0, double r1, double th, Paint col) {
+            col = tint(col);
             int n = 24;
             double[][] prof = {{r0, 0}, {r0 + 0.1, th / 2}, {r1 - 0.1, th / 2}, {r1, 0}, {r1 - 0.1, -th / 2}, {r0 + 0.1, -th / 2}};
             for (int i = 0; i < n; i++) {
