@@ -13,11 +13,14 @@ jobs:
       - run: |
           J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven .gradle/loom-cache/minecraftMaven -name '*merged*.jar' 2>/dev/null | grep -v sources | head -1); echo $J
           p(){ echo "=== $1"; javap -p -cp "$J" "$1" | grep -iE "${2:-.}" || true; }
-          p net.minecraft.client.renderer.ItemInHandRenderer 'render|swing|apply|transform|Height|equip|ticks*\('
-          p net.minecraft.client.renderer.entity.ItemEntityRenderer
-          p net.minecraft.client.renderer.entity.state.ItemEntityRenderState
-          p net.minecraft.client.renderer.entity.state.ItemClusterRenderState
-          p net.minecraft.client.multiplayer.ClientLevel 'time|tick'
-          p 'net.minecraft.client.multiplayer.ClientLevel$ClientLevelData' 'time'
-          p net.minecraft.client.ClientClockManager
-          p net.minecraft.client.gui.Gui 'hotbar|slot'
+          p net.minecraft.client.renderer.texture.OverlayTexture
+          p net.minecraft.client.renderer.texture.DynamicTexture
+          p net.minecraft.client.renderer.GameRenderer 'overlay'
+          p net.minecraft.client.renderer.ScreenEffectRenderer
+          p net.minecraft.client.renderer.fog.FogRenderer 'setup|color|compute'
+          p net.minecraft.client.renderer.CloudRenderer 'render|color'
+          p net.minecraft.client.renderer.LevelRenderer 'cloud|fog'
+          p net.minecraft.client.Options 'toggle|keyShift'
+          p net.minecraft.client.ToggleKeyMapping
+          p net.minecraft.world.entity.projectile.Projectile 'owner'
+          unzip -l "$J" | grep -iE 'ThrownEnderpearl|FogRenderer\.class|CloudRenderer\.class|OverlayTexture'
