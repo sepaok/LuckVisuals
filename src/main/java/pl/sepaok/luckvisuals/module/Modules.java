@@ -252,7 +252,8 @@ public final class Modules {
 
     // ───────── SOUND ─────────
     public static final Module HIT_SOUND = m("hit_sound", "Hit Sounds", Category.SOUND, "Dźwięk po trafieniu.", true)
-            .mode("sound", "Dźwięk", 0, "Orb", "Pling", "Bell", "Click", "Chime", "Arrow")
+            .mode("sound", "Dźwięk", 0, "Orb", "Pling", "Bell", "Click", "Chime", "Arrow",
+                    "Skeet", "Bubble", "Coin", "Kryształ", "Punch", "Laser", "Drewno", "Pop", "Metal", "Kropla")
             .num("volume", "Głośność", 0.6, 0.1, 1.0, 0.05).num("pitch", "Wysokość", 1.4, 0.5, 2.0, 0.05)
             .bool("crit", "Inny dźwięk przy krytyku", true);
 
@@ -349,6 +350,26 @@ public final class Modules {
             .mode("style", "Styl", 2, "Wypełnienie", "Siatka", "Oba").color("color", "Kolor", 0)
             .num("radius", "Zasięg", 4.5, 2.0, 9.0, 0.5).num("time", "Czas [s]", 1.1, 0.4, 2.5, 0.1);
 
+    public static final Module HIT_COLOR = m("hit_color", "Hit Color", Category.COMBAT, "Własny kolor bitych mobów i graczy (zamiast czerwonego).", false)
+            .color("color", "Kolor", 0).num("strength", "Siła", 0.45, 0.1, 0.9, 0.05);
+    public static final Module TOTEM_GHOST = m("totem_ghost", "Totem Ghost", Category.COMBAT, "Gdy komuś pęknie totem, w górę unosi się duch.", false)
+            .color("color", "Kolor", 0).num("time", "Czas [s]", 1.6, 0.6, 3.0, 0.1).num("height", "Wysokość", 2.0, 0.5, 4.0, 0.25).bool("own", "Też mój", true);
+    public static final Module SWORD_TRAIL = m("sword_trail", "Sword Trail", Category.COMBAT, "Smuga za ostrzem miecza podczas zamachu.", false)
+            .color("color", "Kolor", 0).color("color2", "Kolor 2", 3).num("length", "Długość [ms]", 180, 80, 400, 20)
+            .num("alpha", "Jasność", 0.7, 0.2, 1.0, 0.05);
+    public static final Module PEARL_TRAIL = m("pearl_trail", "Pearl Trail", Category.WORLD, "Świecący ślad za twoją perłą endera i znacznik lądowania.", false)
+            .color("color", "Kolor", 0).num("width", "Szerokość", 0.12, 0.04, 0.4, 0.02).num("time", "Czas [s]", 1.5, 0.4, 4.0, 0.1);
+    public static final Module WAYPOINTS = m("waypoints", "Waypointy", Category.WORLD, "N dodaje punkt, DELETE usuwa najbliższy. Też /luck wp.", false)
+            .color("color", "Kolor", 0).bool("beam", "Słup światła", true).bool("distance", "Dystans", true).bool("death", "Punkt śmierci", true);
+    public static final Module TOGGLE_SNEAK = m("toggle_sneak", "Toggle Sneak", Category.CAMERA, "Skradanie przełącza się jednym wciśnięciem.", false);
+    public static final Module LOW_FIRE = m("low_fire", "Low Fire", Category.CAMERA, "Niższy ogień na ekranie, gdy się palisz.", false)
+            .num("lower", "Obniżenie", 0.3, 0.05, 0.6, 0.05);
+    public static final Module FOG_CLOUDS = m("fog_clouds", "Mgła i chmury", Category.AMBIENCE, "Własny kolor mgły i chmur.", false)
+            .bool("fog", "Kolor mgły", true).color("fog_color", "Mgła", 0).num("fog_strength", "Siła mgły", 0.8, 0.1, 1.0, 0.05)
+            .bool("clouds", "Kolor chmur", true).color("cloud_color", "Chmury", 3);
+    public static final Module MOTION_BLUR = m("motion_blur", "Motion Blur", Category.AMBIENCE, "Rozmycie ruchu (HUD zostaje ostry).", false)
+            .num("strength", "Siła", 0.45, 0.1, 0.85, 0.05);
+
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP, PLAYER_ESP, HITBOXES, HIT_WAVE,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, TARGET_HEALTH, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
@@ -358,7 +379,8 @@ public final class Modules {
             BLOCK_SHOCKWAVE, EDGE_GLOW, COLOR_GRADING, BLOCK_OUTLINE, CLEAN_VIEW,
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
-            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, BADGE, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR, KNIFE);
+            NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, BADGE, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR, KNIFE,
+            HIT_COLOR, TOTEM_GHOST, SWORD_TRAIL, PEARL_TRAIL, WAYPOINTS, TOGGLE_SNEAK, LOW_FIRE, FOG_CLOUDS, MOTION_BLUR);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

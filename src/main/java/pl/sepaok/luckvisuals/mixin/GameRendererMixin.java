@@ -23,5 +23,6 @@ public class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void luckvisuals$vibrance(DeltaTracker delta, CallbackInfo ci) {
         Vibrance.apply();
+        pl.sepaok.luckvisuals.fx.MotionBlur.apply();
     }
 }

@@ -4,5 +4,7 @@
   "key.luckvisuals.hud": "Open HUD editor",
   "key.luckvisuals.zoom": "Zoom",
   "key.luckvisuals.emote": "Emote wheel",
-  "key.luckvisuals.inspect": "Inspect knife"
+  "key.luckvisuals.inspect": "Inspect knife",
+  "key.luckvisuals.wp_add": "Add waypoint",
+  "key.luckvisuals.wp_remove": "Remove nearest waypoint"
 }

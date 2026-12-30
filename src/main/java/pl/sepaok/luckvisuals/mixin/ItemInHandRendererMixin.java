@@ -7,6 +7,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -42,8 +44,15 @@ public abstract class ItemInHandRendererMixin {
             ci.cancel();
             return;
         }
+        pl.sepaok.luckvisuals.fx.SwordTrail.reference(pose);
         pose.pushPose();
         luck$view(player, hand, stack, pose);
+    }
+
+    @Inject(method = "renderItem", at = @At("HEAD"))
+    private void luck$trail(LivingEntity entity, ItemStack stack, ItemDisplayContext context, PoseStack pose,
+                            SubmitNodeCollector nodes, int light, CallbackInfo ci) {
+        pl.sepaok.luckvisuals.fx.SwordTrail.sample(entity, stack, context, pose);
     }
 
     @Unique

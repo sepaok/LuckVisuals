@@ -4,5 +4,7 @@
   "key.luckvisuals.hud": "Edytor HUD",
   "key.luckvisuals.zoom": "Zoom",
   "key.luckvisuals.emote": "Koło emotek",
-  "key.luckvisuals.inspect": "Oglądanie noża"
+  "key.luckvisuals.inspect": "Oglądanie noża",
+  "key.luckvisuals.wp_add": "Dodaj waypoint",
+  "key.luckvisuals.wp_remove": "Usuń najbliższy waypoint"
 }

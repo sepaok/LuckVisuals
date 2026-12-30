@@ -23,11 +23,15 @@ public final class World3D {
             Seal.render(g, mc);
             Spirit.render(g, mc);
             Slash.render(mc);
+            SwordTrail.render(mc);
+            PearlTrail.render(mc, partial);
+            TotemGhost.render();
             Particles.render(mc);
             pl.sepaok.luckvisuals.Effects.renderWorld(mc, partial);
             Aurora.render(mc); // na końcu: najniższy priorytet w limicie kropek
         } finally {
             Fx3D.endShared(g);
         }
+        pl.sepaok.luckvisuals.world.Waypoints.render(g, mc);
     }
 }
