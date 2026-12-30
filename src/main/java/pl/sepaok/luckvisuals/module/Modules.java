@@ -133,8 +133,9 @@ public final class Modules {
     public static final Module AMBIENT = m("ambient", "Ambient Particles", Category.WORLD, "Unoszące się cząsteczki wokół ciebie.", false)
             .mode("type", "Typ", 1, "Orb", "Flake", "Star", "Clover").num("rate", "Ilość / s", 3, 1, 12, 1)
             .num("range", "Zasięg", 6, 2, 16, 1).color("color", "Kolor", 1);
-    public static final Module TRAILS = m("trails", "Trails", Category.WORLD, "Ślad cząsteczek za tobą.", false)
-            .mode("shape", "Kształt", 0, PARTICLES).num("density", "Gęstość", 2, 1, 8, 1).color("color", "Kolor", 0);
+    public static final Module TRAILS = m("trails", "Trails", Category.WORLD, "Świecąca smuga z symbolami i pierścień pod nogami.", false)
+            .color("color", "Kolor", 0).color("color2", "Kolor 2", 3).num("length", "Długość [s]", 1.2, 0.4, 3.0, 0.2)
+            .num("width", "Grubość", 1.0, 0.5, 2.5, 0.25).num("symbols", "Symbole", 1, 0, 3, 1).bool("ring", "Pierścień pod nogami", true);
     public static final Module JUMP_SEAL = m("jump_seal", "Jump Seal", Category.WORLD, "Magiczny krąg rysowany na ziemi po skoku (nie z cząsteczek).", true)
             .mode("shape", "Kształt", 0, "Ring", "Star", "Clover", "Hexagram", "Spiral")
             .num("radius", "Promień", 1.6, 0.6, 3.5, 0.1).num("duration", "Czas [s]", 1.4, 0.5, 4.0, 0.1)

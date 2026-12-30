@@ -270,16 +270,6 @@ public final class Effects {
         }
         wasOnGround = onGround;
 
-        // Trails
-        Module tr = Modules.TRAILS;
-        if (tr.on() && p.getDeltaMovement().horizontalDistanceSqr() > 0.0025) {
-            for (int i = 0; i < tr.n("density").i(); i++) {
-                Particles.spawn(sprite(tr.m("shape").index), Palette.rgb(tr.m("color")),
-                        p.getX() + rnd() * 0.4, p.getY() + 0.15 + RNG.nextDouble() * 0.25, p.getZ() + rnd() * 0.4,
-                        0, 0.2, 0, 0.12, 0.9, 0, 0);
-            }
-        }
-
         // Ambient
         Module am = Modules.AMBIENT;
         if (am.on()) {
@@ -301,6 +291,7 @@ public final class Effects {
     // ───────── rysowanie w świecie (wywoływane z World3D) ─────────
     public static void renderWorld(Minecraft mc, float partial) {
         long now = System.currentTimeMillis();
+        pl.sepaok.luckvisuals.fx.Trail.render(mc, partial);
 
         rings.removeIf(r -> now - r.start >= r.duration);
         for (Ring r : rings) {
