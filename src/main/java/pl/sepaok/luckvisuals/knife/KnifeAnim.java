@@ -104,6 +104,7 @@ public final class KnifeAnim {
                 f.rz += kf(k, 0.1, -25, 0.45, 20, 0.7, -10, 0.95, 0);
                 f.ab = kf(k, 0.1, 180, 0.42, 0, 0.52, 0, 0.72, 180, 0.9, 0);
                 f.a1 = kf(k, 0.24, -180, 0.55, 40, 0.68, -200, 0.86, 18, 0.97, 0);
+                f.a2 = kf(k, 0.24, 180, 0.55, -40, 0.68, 200, 0.86, -18, 0.97, 0);
             }
             case KnifeGeo.BAYONET -> { // wyrzut ostrzem w dół, obrót w palcach do pionu, potem do chwytu
                 f.y += kf(k, 0.2, 0, 0.5, 0.17, 0.72, 0.15, 0.92, 0);
