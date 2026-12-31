@@ -32,6 +32,18 @@ public class PlayerModelMixin {
                 model.head.xScale = 1.12F; model.head.yScale = 0.94F; model.head.zScale = 1.12F;
                 model.rightArm.xScale = model.leftArm.xScale = 0.72F;
                 model.rightLeg.xScale = model.leftLeg.xScale = 0.78F;
+            } else if (preset == 3) {
+                // Luffy-inspired athletic silhouette; hat and outfit geometry are not included yet.
+                model.body.xScale = 0.96F; model.body.yScale = 1.08F; model.body.zScale = 0.94F;
+                model.head.xScale = model.head.yScale = model.head.zScale = 1.02F;
+                model.rightArm.xScale = model.leftArm.xScale = 1.12F;
+                model.rightLeg.xScale = model.leftLeg.xScale = 0.96F;
+            } else if (preset == 4) {
+                // Tall, narrow wooden-dummy-like silhouette; custom face/wood geometry is not included yet.
+                model.body.xScale = 0.72F; model.body.yScale = 1.28F; model.body.zScale = 0.72F;
+                model.head.xScale = 0.82F; model.head.yScale = 1.08F; model.head.zScale = 0.82F;
+                model.rightArm.xScale = model.leftArm.xScale = 0.68F;
+                model.rightLeg.xScale = model.leftLeg.xScale = 0.72F;
             }
         }
         boolean mine = SkinFx.local(state);
