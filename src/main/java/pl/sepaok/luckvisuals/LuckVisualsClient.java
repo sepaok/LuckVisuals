@@ -74,8 +74,6 @@ public class LuckVisualsClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.Lyrics::renderDeep);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.CoinAura::render);
 
-        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.Characters::render);
-
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> { CameraTools.restoreAll(c); pl.sepaok.luckvisuals.fx.MiscTweaks.restoreSneak(c); pl.sepaok.luckvisuals.lyrics.MediaWatcher.stop(); });
 
         ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> {

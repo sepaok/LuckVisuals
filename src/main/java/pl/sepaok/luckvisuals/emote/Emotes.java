@@ -122,8 +122,6 @@ public final class Emotes {
         }
     }
 
-    public static boolean active() { return own != null; }
-
     public static void renderWorld(WorldRenderContext context) {
         if (own != null) car(context, own);
         for (Sync.Remote r : Sync.all().values()) if (r.emote != null) car(context, r.emote);
