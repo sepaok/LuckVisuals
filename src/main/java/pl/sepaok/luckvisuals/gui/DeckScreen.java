@@ -24,7 +24,7 @@ import java.util.*;
 public class DeckScreen extends Screen {
     private static final int SIDE = 108, CARD_H = 38, GAP = 6;
 
-    private enum K { TOGGLE, FAV, OPEN, CLOSE, BOOL, SLIDER, MODE, CAT, FILTER, HUD, CONFIGS, KNIFE, FINISH, KSWITCH, COLOR, SKIN, TAB, ITEM, SLOT, RANDOM, CLEAR, STYLE, THEME, HEADLESS }
+    private enum K { TOGGLE, FAV, OPEN, CLOSE, BOOL, SLIDER, MODE, CAT, FILTER, HUD, CONFIGS, KNIFE, FINISH, KSWITCH, COLOR, SKIN, TAB, ITEM, SLOT, RANDOM, CLEAR, STYLE, THEME, HEADLESS, MODELS }
     private record Hit(int x, int y, int w, int h, K k, Module m, Setting s, int idx) {}
 
     private static final String[] SLOTS = {"back", "head", "face", "arms", "feet", "aura"};
