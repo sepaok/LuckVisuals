@@ -14,6 +14,26 @@ public class PlayerModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
     private void luckvisuals$parts(AvatarRenderState state, CallbackInfo ci) {
         PlayerModel model = (PlayerModel) (Object) this;
+        model.head.xScale = model.head.yScale = model.head.zScale = 1.0F;
+        model.body.xScale = model.body.yScale = model.body.zScale = 1.0F;
+        model.rightArm.xScale = model.rightArm.yScale = model.rightArm.zScale = 1.0F;
+        model.leftArm.xScale = model.leftArm.yScale = model.leftArm.zScale = 1.0F;
+        model.rightLeg.xScale = model.rightLeg.yScale = model.rightLeg.zScale = 1.0F;
+        model.leftLeg.xScale = model.leftLeg.yScale = model.leftLeg.zScale = 1.0F;
+        if (SkinFx.local(state)) {
+            int preset = pl.sepaok.luckvisuals.fx.PlayerModel3D.selected();
+            if (preset == 1) {
+                model.body.xScale = 0.88F; model.body.yScale = 1.08F; model.body.zScale = 0.92F;
+                model.head.xScale = 0.96F; model.head.yScale = 1.02F; model.head.zScale = 0.96F;
+                model.rightArm.xScale = model.leftArm.xScale = 0.86F;
+                model.rightLeg.xScale = model.leftLeg.xScale = 0.88F;
+            } else if (preset == 2) {
+                model.body.xScale = 1.55F; model.body.yScale = 1.18F; model.body.zScale = 1.12F;
+                model.head.xScale = 1.12F; model.head.yScale = 0.94F; model.head.zScale = 1.12F;
+                model.rightArm.xScale = model.leftArm.xScale = 0.72F;
+                model.rightLeg.xScale = model.leftLeg.xScale = 0.78F;
+            }
+        }
         boolean mine = SkinFx.local(state);
         boolean headless = mine && Modules.HEADLESS.on();
         model.head.visible = !headless; // model jest wspólny dla wszystkich graczy, więc zawsze ustawiamy
