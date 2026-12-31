@@ -84,32 +84,32 @@ public final class CharGeo {
 
     // ───────── Bulwa ─────────
     private static void bulwa(KillGeo k, Pose p) {
-        int skin = 0x8FB63C, belly = 0xE4EDA8, leaf = 0x2E9E55, dark = 0x1B2410;
+        int skin = 0x8E66C4, belly = 0xF3E6CC, leaf = 0x4E9A3C, dark = 0x221430;
         double step = Math.sin(p.walk) * p.amp, hop = Math.abs(Math.cos(p.walk)) * p.amp * 0.05;
         double jig = Math.sin(p.walk * 2 - 0.9) * p.amp * 0.035 + Math.sin(p.t * 1.8) * 0.008; // brzuch się trzęsie
         boolean eat = p.idle > 3;
         double chew = eat ? Math.max(0, Math.sin(p.t * 3.2)) : 0;
         KillGeo.Xf root = KillGeo.Xf.id();
         for (int s = -1; s <= 1; s += 2) // stopy
-            ball(k, root, s * 0.3, 0.1 + Math.max(0, s * step) * 0.14, 0.08 + s * step * 0.16, 0.19, 0.11, 0.27, 0x5E7F26);
+            ball(k, root, s * 0.3, 0.1 + Math.max(0, s * step) * 0.14, 0.08 + s * step * 0.16, 0.19, 0.11, 0.27, 0x5E3F8A);
         KillGeo.Xf f = root.t(0, hop - p.crouch * 0.12, 0).rz(step * 0.09);
         ball(k, f, 0, 0.74, 0, 0.70 + jig, 0.63 - jig, 0.60 + jig, skin);
         ball(k, f, 0, 1.30, 0.0, 0.45, 0.42, 0.41, skin);
         ball(k, f, 0, 0.66 + jig, 0.33, 0.47 + jig, 0.43 - jig, 0.33 + jig * 1.6, belly);
-        ball(k, f, 0.02, 0.56 + jig, 0.66 + jig * 1.6, 0.028, 0.045, 0.02, 0x9AA860); // pępek
+        ball(k, f, 0.02, 0.56 + jig, 0.66 + jig * 1.6, 0.028, 0.045, 0.02, 0xC4AE8E); // pępek
         // łodyga i liście
-        tube(k, f, 0, 1.66, 0, 0.07, 0.03, 1.86, -0.02, 0.035, 0x6E8F2C);
+        tube(k, f, 0, 1.66, 0, 0.07, 0.03, 1.86, -0.02, 0.035, 0x7A8F3A);
         double sway = Math.sin(p.t * 2.2) * 0.05;
         blade(k, f, 0.03, 1.84, -0.02, 0.46 + sway, 2.02, 0.02, 0.2, leaf);
-        blade(k, f, 0.03, 1.84, -0.02, -0.40 + sway, 2.08, -0.04, 0.2, 0x37B864);
-        blade(k, f, 0.03, 1.84, -0.02, 0.05 + sway, 2.20, -0.1, 0.15, 0x55CF7A);
+        blade(k, f, 0.03, 1.84, -0.02, -0.40 + sway, 2.08, -0.04, 0.2, 0x67B445);
+        blade(k, f, 0.03, 1.84, -0.02, 0.05 + sway, 2.20, -0.1, 0.15, 0x8CCB55);
         // twarz: senne oczy, rumieńce, szeroki uśmiech
         for (int s = -1; s <= 1; s += 2) {
             ball(k, f, s * 0.165, 1.385, 0.355, 0.105, 0.115, 0.06, 0xF8FBF0);
             ball(k, f, s * 0.155, 1.36, 0.41, 0.048, 0.056, 0.022, dark);
             ball(k, f, s * 0.14, 1.385, 0.432, 0.015, 0.015, 0.008, 0xFFFFFF);
-            ball(k, f, s * 0.165, 1.44, 0.375, 0.118, 0.07, 0.065, 0x769A2E); // powieka
-            ball(k, f, s * 0.29, 1.24, 0.325, 0.07, 0.045, 0.035, 0xE9A24C);
+            ball(k, f, s * 0.165, 1.44, 0.375, 0.118, 0.07, 0.065, 0x73509F); // powieka
+            ball(k, f, s * 0.29, 1.24, 0.325, 0.07, 0.045, 0.035, 0xE47BB0);
             tube(k, f, s * 0.07, 1.54, 0.385, 0.013, s * 0.25, 1.525, 0.35, 0.013, dark);
         }
         if (eat) ball(k, f, 0, 1.17, 0.47, 0.085, 0.035 + chew * 0.06, 0.03, 0x3A1E14);
@@ -128,12 +128,12 @@ public final class CharGeo {
             blade(k, f, hx - 0.03, hy + 0.04, hz + 0.08, hx - 0.14, hy + 0.14, hz + 0.09, 0.09, 0xFFC94A);
             tube(k, f, -0.55, 1.0, 0.1, 0.14, -0.42, 0.78, 0.62, 0.095, skin);
             ball(k, f, -0.40, 0.78, 0.66, 0.1, 0.095, 0.09, skin);
-            KillGeo.Xf bag = f.t(-0.22, 0.82, 0.76).rz(-0.16); // paczka chipsów z koniczynką
-            k.box(S, bag, -0.17, -0.2, -0.07, 0.17, 0.2, 0.07, 0x14241A, 1);
-            k.box(S, bag, -0.18, 0.2, -0.04, 0.18, 0.25, 0.04, 0x2FBF5F, 1);
-            k.box(S, bag, -0.18, -0.25, -0.04, 0.18, -0.2, 0.04, 0x2FBF5F, 1);
-            for (double[] o : new double[][]{{0, 0.045}, {0, -0.045}, {0.045, 0}, {-0.045, 0}})
-                k.annulus(G, bag.t(o[0], o[1], 0.075), 0, 0.042, 0, 0xFF5CF08A, 0xFF5CF08A, 14, 0, Math.PI * 2);
+            KillGeo.Xf bag = f.t(-0.22, 0.82, 0.76).rz(-0.16); // paczka chipsów w czerwono-żółte pasy
+            k.box(S, bag, -0.17, -0.2, -0.07, 0.17, 0.2, 0.07, 0xD8452F, 1);
+            k.box(S, bag, -0.18, 0.2, -0.04, 0.18, 0.25, 0.04, 0xFFC94A, 1);
+            k.box(S, bag, -0.18, -0.25, -0.04, 0.18, -0.2, 0.04, 0xFFC94A, 1);
+            k.box(S, bag, -0.172, -0.09, 0.07, 0.172, -0.02, 0.078, 0xFFE9B0, 1);
+            k.annulus(G, bag.t(0, 0.07, 0.08), 0, 0.075, 0, 0xFFFFD45A, 0xFFF0A020, 20, 0, Math.PI * 2);
             blade(k, bag, 0.0, 0.2, 0.0, 0.07, 0.36, 0.01, 0.1, 0xFFC94A);
         } else {
             for (int s = -1; s <= 1; s += 2) {
@@ -146,7 +146,7 @@ public final class CharGeo {
 
     // ───────── Kitsu ─────────
     private static void kitsu(KillGeo k, Pose p) {
-        int skin = 0xFFDCC2, hair = 0x35C9A5, hairDark = 0x1F8F7C, cloth = 0x1D2423, green = 0x39E07A, sock = 0x151918;
+        int skin = 0xFFDCC2, hair = 0xE8702A, hairDark = 0xB4481C, cloth = 0x2B3566, trim = 0xF2B233, sock = 0x3A2430;
         double step = Math.sin(p.walk) * p.amp, bob = Math.abs(Math.cos(p.walk)) * p.amp * 0.035 + Math.sin(p.t * 2) * 0.006;
         KillGeo.Xf root = KillGeo.Xf.id();
         for (int s = -1; s <= 1; s += 2) { // nogi i buty
@@ -154,22 +154,22 @@ public final class CharGeo {
             tube(k, root, s * 0.11, 0.78 - p.crouch * 0.12, 0, 0.085, s * 0.12, 0.54, z * 0.45 + p.crouch * 0.12, 0.072, skin);
             tube(k, root, s * 0.12, 0.54, z * 0.45 + p.crouch * 0.12, 0.076, s * 0.125, 0.13 + lift, z, 0.055, sock);
             ball(k, root, s * 0.125, 0.085 + lift, z + 0.045, 0.085, 0.085, 0.135, cloth);
-            k.box(S, root, s * 0.125 - 0.075, lift, z - 0.07, s * 0.125 + 0.075, lift + 0.035, z + 0.17, green, 1);
+            k.box(S, root, s * 0.125 - 0.075, lift, z - 0.07, s * 0.125 + 0.075, lift + 0.035, z + 0.17, trim, 1);
         }
         KillGeo.Xf f = root.t(0, bob - p.crouch * 0.14, 0);
         // spódnica i bluza
-        tube(k, f, 0, 0.90, 0, 0.17, 0, 0.64, 0, 0.30, 0x232B2A);
-        tube(k, f, 0, 0.665, 0, 0.291, 0, 0.64, 0, 0.301, green);
+        tube(k, f, 0, 0.90, 0, 0.17, 0, 0.64, 0, 0.30, 0xF1E9DC);
+        tube(k, f, 0, 0.665, 0, 0.291, 0, 0.64, 0, 0.301, trim);
         tube(k, f, 0, 0.80, 0, 0.215, 0, 1.12, 0, 0.175, cloth);
         ball(k, f, 0, 1.11, 0, 0.175, 0.085, 0.15, cloth);
-        tube(k, f, 0, 0.80, 0, 0.22, 0, 0.835, 0, 0.217, green);
-        ball(k, f, 0, 1.12, -0.13, 0.17, 0.11, 0.11, 0x2A3433); // kaptur
-        for (double[] o : new double[][]{{0, 0.035}, {0, -0.035}, {0.035, 0}, {-0.035, 0}}) // koniczynka na bluzie
-            k.annulus(G, f.t(o[0], 0.975 + o[1], 0.2), 0, 0.033, 0, 0xFF5CF08A, 0xFF39E07A, 14, 0, Math.PI * 2);
+        tube(k, f, 0, 0.80, 0, 0.22, 0, 0.835, 0, 0.217, trim);
+        ball(k, f, 0, 1.12, -0.13, 0.17, 0.11, 0.11, 0x3A4783); // kaptur
+        for (int i = 0; i < 2; i++) // dwa guziki
+            ball(k, f, 0, 1.02 - i * 0.09, 0.197 + i * 0.011, 0.022, 0.022, 0.012, trim);
         for (int s = -1; s <= 1; s += 2) { // rękawy i dłonie
             double sw = -s * step * 0.2;
             tube(k, f, s * 0.165, 1.09, 0, 0.065, s * 0.30, 0.79, sw, 0.09, cloth);
-            tube(k, f, s * 0.29, 0.815, sw * 0.9, 0.092, s * 0.30, 0.79, sw, 0.094, green);
+            tube(k, f, s * 0.29, 0.815, sw * 0.9, 0.092, s * 0.30, 0.79, sw, 0.094, trim);
             ball(k, f, s * 0.31, 0.755, sw * 1.05, 0.042, 0.052, 0.042, skin);
         }
         tube(k, f, 0, 1.12, 0, 0.055, 0, 1.22, 0, 0.055, skin);
@@ -199,14 +199,14 @@ public final class CharGeo {
             }
         }
         for (int i = 0; i < n; i++) {
-            int col = i >= n * 0.74 ? 0xE9FFF2 : i >= n * 0.58 ? hair : hairDark;
+            int col = i >= n * 0.74 ? 0xFFF4E4 : i >= n * 0.58 ? hair : hairDark;
             for (int j = 0; j < seg; j++) {
                 double[] a = ring[i][j], b = ring[i][(j + 1) % seg], cc = ring[i + 1][(j + 1) % seg], e = ring[i + 1][j];
                 k.quad(S, f, new double[]{a[0], a[1], a[2], b[0], b[1], b[2], cc[0], cc[1], cc[2], e[0], e[1], e[2]},
                         lit(col, a[3], a[4], a[5]), lit(col, b[3], b[4], b[5]), lit(col, cc[3], cc[4], cc[5]), lit(col, e[3], e[4], e[5]));
             }
         }
-        ball(k, f, c[n][0], c[n][1], c[n][2], c[n][3], c[n][3], c[n][3], 0xE9FFF2);
+        ball(k, f, c[n][0], c[n][1], c[n][2], c[n][3], c[n][3], c[n][3], 0xFFF4E4);
         // głowa
         KillGeo.Xf h = f.t(0, 1.40, 0).rz(Math.sin(p.t * 0.9) * 0.035);
         ball(k, h, 0, 0, 0, 0.245, 0.235, 0.225, skin);
@@ -226,25 +226,28 @@ public final class CharGeo {
             KillGeo.Xf e = h.t(s * 0.155, 0.215, -0.01).rz(-s * (0.36 + tw));
             tube(k, e, 0, -0.02, 0, 0.095, 0, 0.23, -0.01, 0.004, hair);
             blade(k, e, 0, 0.015, 0.093, 0, 0.175, 0.03, 0.085, 0xFFE9D6);
-            blade(k, e, 0, 0.155, 0.035, 0, 0.232, -0.008, 0.035, 0x10201C);
+            blade(k, e, 0, 0.155, 0.035, 0, 0.232, -0.008, 0.035, 0x3A1C12);
             // oczy anime
             boolean blink = (p.t % 3.7) > 3.56;
             double ex = s * 0.095;
-            if (blink) tube(k, h, ex - 0.045, -0.01, 0.214, 0.008, ex + 0.045, -0.01, 0.214, 0.008, 0x14201D);
+            if (blink) tube(k, h, ex - 0.045, -0.01, 0.214, 0.008, ex + 0.045, -0.01, 0.214, 0.008, 0x2A1610);
             else {
                 ball(k, h, ex, -0.012, 0.205, 0.052, 0.066, 0.022, 0xFDFFFC);
-                ball(k, h, ex - s * 0.006, -0.018, 0.224, 0.038, 0.054, 0.012, 0x14A866);
-                ball(k, h, ex - s * 0.007, -0.022, 0.233, 0.021, 0.033, 0.007, 0x08221A);
+                ball(k, h, ex - s * 0.006, -0.018, 0.224, 0.038, 0.054, 0.012, 0xD98A12);
+                ball(k, h, ex - s * 0.007, -0.022, 0.233, 0.021, 0.033, 0.007, 0x2A1604);
                 ball(k, h, ex - 0.018, 0.012, 0.240, 0.012, 0.015, 0.004, 0xFFFFFF);
-                ball(k, h, ex + 0.012, -0.043, 0.240, 0.006, 0.007, 0.003, 0xD8FFE8);
-                tube(k, h, ex - s * 0.05, 0.045, 0.215, 0.008, ex + s * 0.052, 0.04, 0.207, 0.012, 0x14201D); // rzęsy
+                ball(k, h, ex + 0.012, -0.043, 0.240, 0.006, 0.007, 0.003, 0xFFF0C8);
+                tube(k, h, ex - s * 0.05, 0.045, 0.215, 0.008, ex + s * 0.052, 0.04, 0.207, 0.012, 0x2A1610); // rzęsy
             }
             ball(k, h, s * 0.15, -0.085, 0.176, 0.033, 0.018, 0.012, 0xFF9E96);
         }
         tube(k, h, -0.022, -0.103, 0.203, 0.006, 0, -0.112, 0.207, 0.006, 0x9A3B3B);
         tube(k, h, 0, -0.112, 0.207, 0.006, 0.022, -0.103, 0.203, 0.006, 0x9A3B3B);
-        // świecąca spinka-koniczynka
-        for (double[] o : new double[][]{{0, 0.022}, {0, -0.022}, {0.022, 0}, {-0.022, 0}})
-            k.annulus(G, h.t(0.17 + o[0], 0.145 + o[1], 0.228), 0, 0.021, 0, 0xFFB8FFD0, 0xFF39E07A, 12, 0, Math.PI * 2);
+        // spinka-kwiatek
+        for (int i = 0; i < 5; i++) {
+            double q = i * Math.PI * 2 / 5 + Math.PI / 2;
+            ball(k, h, 0.17 + Math.cos(q) * 0.024, 0.145 + Math.sin(q) * 0.024, 0.228, 0.017, 0.017, 0.008, 0xFFF4E4);
+        }
+        ball(k, h, 0.17, 0.145, 0.236, 0.013, 0.013, 0.008, trim);
     }
 }
