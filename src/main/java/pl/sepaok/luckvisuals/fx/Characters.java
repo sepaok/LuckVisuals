@@ -30,6 +30,9 @@ public final class Characters {
     private static float cyaw;
     private static boolean init;
     private static double walkPhase, amp;
+    private static List<KillShow.Quad> quads = new ArrayList<>();
+    private static int builtWho = -1;
+    private static long builtAt;
 
     private static boolean replacing() {
         return Modules.CHARACTERS.on() && Modules.CHARACTERS.m("mode").index == 0;
@@ -71,11 +74,17 @@ public final class Characters {
             x = cx; y = cy; z = cz; yaw = cyaw;
         }
 
-        CharGeo.Pose pose = new CharGeo.Pose(walkPhase, amp, (now - lastMove) / 1000.0, (now % 3_600_000L) / 1000.0,
-                p.isCrouching() ? 1 : 0);
-        List<KillShow.Quad> quads = new ArrayList<>();
-        CharGeo.build(new KillGeo((layer, xyz, argb, uv) -> quads.add(new KillShow.Quad(layer, xyz, argb, uv))),
-                m.m("who").index, pose);
+        // model przeliczany najwyżej 30 razy na sekundę, żeby nie zjadać FPS-ów
+        int who = m.m("who").index;
+        if (who != builtWho || now - builtAt >= 33) {
+            CharGeo.Pose pose = new CharGeo.Pose(walkPhase, amp, (now - lastMove) / 1000.0, (now % 3_600_000L) / 1000.0,
+                    p.isCrouching() ? 1 : 0);
+            List<KillShow.Quad> built = new ArrayList<>();
+            CharGeo.build(new KillGeo((layer, xyz, argb, uv) -> built.add(new KillShow.Quad(layer, xyz, argb, uv))), who, pose);
+            quads = built;
+            builtWho = who;
+            builtAt = now;
+        }
         NeonLayer.ensureWhite();
         Vec3 cam = context.worldState().cameraRenderState.pos;
         BlockPos at = BlockPos.containing(x, y + 1, z);
