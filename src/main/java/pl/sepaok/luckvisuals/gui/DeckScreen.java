@@ -185,20 +185,20 @@ public class DeckScreen extends Screen {
         g.drawString(font, "Luck Visuals", x + 24, y + 1, Theme.TEXT, true);
         g.drawString(font, "by sepa_ok", x + 24, y + 11, Theme.TEXT_DIM, false);
         y += 27;
-        int row = Math.max(13, Math.min(19, (wh - 27 - 8 - 34 - 6) / 12));
+        int row = Math.max(12, Math.min(19, (wh - 27 - 8 - 34 - 6) / 13));
         Category[] cats = Category.values();
-        for (int i = 0; i < cats.length + 3; i++) {
-            boolean skin = i == cats.length, cfg = i == cats.length + 1, hud = i == cats.length + 2;
-            boolean active = skin ? skinTab : !hud && !cfg && !skinTab && filter.isEmpty() && fil != 2 && cats[i] == cat;
+        for (int i = 0; i < cats.length + 4; i++) {
+            boolean skin = i == cats.length, cfg = i == cats.length + 1, hud = i == cats.length + 2, models = i == cats.length + 3;
+            boolean active = skin ? skinTab : !models && !hud && !cfg && !skinTab && filter.isEmpty() && fil != 2 && cats[i] == cat;
             boolean h = hov(mx, my, x, y, w, row - 1);
             float a = anim("side" + i, active ? 1f : h ? 0.45f : 0f, 0.25f);
             if (a > 0.01f) Draw.rrect(g, x, y, w, row - 1, 6, Theme.a(Theme.accentRgb(), (int) (0x40 * a)));
             if (active) Draw.rrect(g, x, y + 3, 2, row - 7, 1, Theme.accent());
             int ty = y + (row - 9) / 2;
-            String ic = skin ? "★" : cfg ? "✔" : hud ? "✎" : ICON[i], label = skin ? "Skin" : cfg ? "Configi" : hud ? "Edytuj HUD" : cats[i].label;
+            String ic = skin ? "★" : cfg ? "✔" : hud ? "✎" : models ? "3D" : ICON[i], label = skin ? "Skin" : cfg ? "Configi" : hud ? "Edytuj HUD" : models ? "Modele 3D" : cats[i].label;
             Draw.centered(g, font, ic, x + 11, ty, active ? Theme.accent() : Theme.TEXT_DIM, false);
             g.drawString(font, label, x + 21, ty, Theme.mix(Theme.TEXT_DIM, Theme.TEXT, Math.min(1f, a * 1.6f)), false);
-            hit(x, y, w, row - 1, skin ? K.SKIN : cfg ? K.CONFIGS : hud ? K.HUD : K.CAT, null, null, i);
+            hit(x, y, w, row - 1, skin ? K.SKIN : cfg ? K.CONFIGS : hud ? K.HUD : models ? K.MODELS : K.CAT, null, null, i);
             y += row;
         }
         // kolory motywu
@@ -668,6 +668,7 @@ public class DeckScreen extends Screen {
                 case KSWITCH -> { if (btn == 0) toggle(h.m); }
                 case CONFIGS -> { clickSound(); Minecraft.getInstance().setScreen(new ConfigScreen()); }
                 case HUD -> { clickSound(); Minecraft.getInstance().setScreen(new HudEditorScreen()); }
+                case MODELS -> { clickSound(); Minecraft.getInstance().setScreen(new Model3DScreen()); }
             }
             return true;
         }
