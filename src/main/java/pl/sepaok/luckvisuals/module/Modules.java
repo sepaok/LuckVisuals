@@ -370,6 +370,10 @@ public final class Modules {
     public static final Module MOTION_BLUR = m("motion_blur", "Motion Blur", Category.AMBIENCE, "Rozmycie ruchu (HUD zostaje ostry).", false)
             .num("strength", "Siła", 0.45, 0.1, 0.85, 0.05);
 
+    public static final Module CHARACTERS = m("characters", "Postacie", Category.COSMETICS, "Bulwa albo Kitsu zamiast twojej postaci (F5) lub jako towarzysz. Widzisz je tylko ty.", false)
+            .mode("who", "Postać", 0, pl.sepaok.luckvisuals.fx.CharGeo.NAMES).mode("mode", "Tryb", 0, "Zamiast mnie", "Towarzysz")
+            .num("scale", "Rozmiar", 1.0, 0.4, 1.6, 0.05);
+
     public static final List<Module> ALL = List.of(
             HIT_MARKER, DAMAGE_NUMBERS, HIT_PARTICLES, HIT_BUBBLES, TARGET_ESP, TARGET_AURA, KILL_EFFECT, SHARK, SPIRIT, EXPLOSION, TOTEM_POP, PLAYER_ESP, HITBOXES, HIT_WAVE,
             HUD_STYLE, WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD, COMPASS, MODULE_LIST, INFO_HUD, HEALTH_HUD, NOTIFICATIONS, TARGET_HEALTH, CROSSHAIR, COOLDOWN_RING, CINEMATIC,
@@ -380,7 +384,7 @@ public final class Modules {
             AURORA, LYRICS, CUSTOM_SKY, FULLBRIGHT, WEATHER,
             HIT_SOUND, CLICK_GUI, HUD_COLORS, PERFORMANCE, DEATH, CPS, SESSION, SPEED_GRAPH, KILL_STREAK, VIBRANCE,
             NEON, SKIN_FX, HEADLESS, TEXT_STYLE, KILL_ANIM, JUMP_BLOCKS, EMOTES, COIN_AURA, BADGE, SYNC, VIEW_MODEL, SWING, TIME_CHANGER, ITEM_PHYSICS, HOTBAR, KNIFE,
-            HIT_COLOR, TOTEM_GHOST, SWORD_TRAIL, PEARL_TRAIL, WAYPOINTS, TOGGLE_SNEAK, LOW_FIRE, FOG_CLOUDS, MOTION_BLUR);
+            HIT_COLOR, TOTEM_GHOST, SWORD_TRAIL, PEARL_TRAIL, WAYPOINTS, TOGGLE_SNEAK, LOW_FIRE, FOG_CLOUDS, MOTION_BLUR, CHARACTERS);
 
     static {
         for (Module m : new Module[]{WATERMARK, COORDS, TARGET_HUD, POTIONS, COOLDOWNS, COMBO, ISLAND, KEYSTROKES, ARMOR_HUD,

@@ -30,8 +30,9 @@ public class LivingEntityRendererMixin {
 
     private static final String SUBMIT = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V";
 
-    @Inject(method = SUBMIT, at = @At("HEAD"))
+    @Inject(method = SUBMIT, at = @At("HEAD"), cancellable = true)
     private void luckvisuals$killStart(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera, CallbackInfo ci) {
+        if (pl.sepaok.luckvisuals.fx.Characters.hides(state) && !KillShow.matches(state)) { ci.cancel(); return; }
         luckvisuals$emote = pl.sepaok.luckvisuals.emote.Emotes.matches(state);
         if (luckvisuals$emote) pl.sepaok.luckvisuals.emote.Emotes.transform(state, pose);
         luckvisuals$moved = KillShow.matches(state);
