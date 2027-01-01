@@ -1,6 +1,6 @@
 package pl.sepaok.luckvisuals.fx;
 
-/** Client-side appearance presets for the local player. These currently adjust vanilla model proportions, not custom geometry. */
+/** Client-side selection for the custom local-player geometry renderer. */
 public final class PlayerModel3D {
     private PlayerModel3D() {}
     private static volatile int selected;
