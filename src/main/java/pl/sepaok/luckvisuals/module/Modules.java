@@ -148,7 +148,7 @@ public final class Modules {
 
     // ───────── COSMETICS ─────────
     public static final Module HAT = m("hat", "Hat", Category.COSMETICS, "Czapka 3D nad głową (widoczna w 3. osobie).", true)
-            .mode("style", "Model", 0, "China Hat", "Halo", "Crown", "Horns", "Wizard Hat")
+            .mode("style", "Model", 0, "China Hat", "Halo", "Crown", "Horns", "Wizard Hat", "Dominus Empyreus", "Dominus Frigidus", "Dominus Infernus", "Dominus Astra", "Dominus Rex")
             .num("scale", "Rozmiar", 1.0, 0.5, 2.0, 0.05).num("height", "Wysokość", 0.0, -0.3, 0.6, 0.05)
             .num("glow", "Poświata", 0.8, 0.0, 3.0, 0.2).bool("follow_head", "Podąża za głową", true)
             .bool("spin", "Obrót", false).num("spin_speed", "Prędkość obrotu", 1.5, 0.2, 6.0, 0.1)
