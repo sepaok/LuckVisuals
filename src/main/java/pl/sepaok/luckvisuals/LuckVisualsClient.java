@@ -48,6 +48,7 @@ public class LuckVisualsClient implements ClientModInitializer {
     public void onInitializeClient() {
         Config.load();
         pl.sepaok.luckvisuals.fx.NeonLayer.register();
+        pl.sepaok.luckvisuals.fx.CharacterModelLayer.register();
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(pl.sepaok.luckvisuals.fx.KillShow::render);
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main"));
