@@ -104,6 +104,7 @@ public final class KnifeAnim {
                 f.rz += kf(k, 0.1, -25, 0.45, 20, 0.7, -10, 0.95, 0);
                 f.ab = kf(k, 0.1, 180, 0.42, 0, 0.52, 0, 0.72, 180, 0.9, 0);
                 f.a1 = kf(k, 0.24, -180, 0.55, 40, 0.68, -200, 0.86, 18, 0.97, 0);
+                f.a2 = kf(k, 0.24, 180, 0.55, -40, 0.68, 200, 0.86, -18, 0.97, 0);
             }
             case KnifeGeo.BAYONET -> { // wyrzut ostrzem w dół, obrót w palcach do pionu, potem do chwytu
                 f.y += kf(k, 0.2, 0, 0.5, 0.17, 0.72, 0.15, 0.92, 0);
@@ -128,38 +129,60 @@ public final class KnifeAnim {
         }
     }
 
-    /** Oglądanie noża; t w sekundach. */
+    /** Oglądanie noża; sekwencje inspirowane charakterystycznymi inspectami CS2. */
     private static void inspecting(Frame f, int knife, double t) {
         double end = inspectLength(knife);
-        double hold = span(t, 0, 0.45) * (1 - span(t, end - 0.6, end));
-        f.x += (float) (-0.2 * hold); f.y += (float) (0.14 * hold); f.z += (float) (-0.04 * hold);
+        double settle = span(t, 0, 0.22) * (1 - span(t, end - 0.35, end));
+        f.x += (float) (-0.16 * settle);
+        f.y += (float) (0.10 * settle);
+        f.z += (float) (-0.035 * settle);
+
         switch (knife) {
-            case KnifeGeo.KARAMBIT -> { // obrót na palcu, długie pokazanie z kółkiem u góry, obrót z powrotem
-                f.spinZ += (float) (360 * out((t - 0.1) / 0.85) + 360 * span(t, 3.6, 4.5));
-                f.rz += kf(t, 0, 0, 0.9, 24, 3.5, 30, 4.4, 0);
-                f.spinY += (float) (hold * 9 * Math.sin(t * 1.9));
-                f.y += kf(t, 0, 0, 0.5, 0.1, 1.1, 0.04, 3.5, 0.06, 4.0, -0.05, 4.6, 0);
+            case KnifeGeo.KARAMBIT -> {
+                // Krótki flick na pierścieniu, pokazanie zakrzywionego ostrza i kontrolowany powrót.
+                f.spinZ += (float) (kf(t, 0, 0, 0.22, -95, 0.62, 18, 1.05, 360, 1.42, 360, 2.15, 350, 2.72, 405, 3.35, 360, 4.12, 360, 4.62, 0));
+                f.spinX += kf(t, 0, 0, 0.45, -12, 0.9, 8, 1.5, 0, 3.7, 0, 4.35, 10, 4.7, 0);
+                f.spinY += (float) (settle * (7 * Math.sin(t * 2.2)));
+                f.rz += kf(t, 0, 0, 0.65, 16, 1.25, 22, 2.9, 22, 3.65, -8, 4.35, 0);
+                f.y += kf(t, 0, 0, 0.42, 0.08, 0.9, 0.02, 2.6, 0.03, 3.2, -0.035, 4.5, 0);
             }
-            case KnifeGeo.BUTTERFLY -> { // otwarcie, wachlarz z rozłożonymi rączkami, podwójny obrót, zamknięcie
-                f.ab = kf(t, 0.2, 0, 0.5, 180, 0.8, 0, 2.2, 0, 2.55, 180, 2.9, 360, 3.7, 360, 3.95, 180, 4.25, 0);
-                f.a1 = kf(t, 0.3, 0, 0.62, -190, 1.0, -34, 2.15, -34, 2.45, -380, 2.85, -394, 3.6, -394, 3.9, -180, 4.3, -360);
-                f.spinZ += kf(t, 0, 0, 0.9, -26, 2.2, -30, 2.7, 10, 3.0, -22, 3.7, -18, 4.5, 0);
-                f.spinY += (float) (hold * 14 * Math.sin((t - 1.0) * 2.1));
-                f.y += (float) (0.06 * arc(t, 0.3, 0.9) + 0.08 * arc(t, 2.3, 3.0));
+            case KnifeGeo.BUTTERFLY -> {
+                // Otworzenie dwóch rączek, obrót noża w dłoni, pełny flourish i złożenie.
+                f.ab = kf(t, 0, 0, 0.18, 55, 0.42, 180, 0.72, 360, 1.05, 360, 1.42, 180, 1.72, 0,
+                        2.45, 0, 2.72, 180, 3.02, 360, 3.55, 360, 3.82, 180, 4.18, 0, 4.55, 0);
+                f.a1 = kf(t, 0, 0, 0.22, -70, 0.55, -185, 0.92, -360, 1.25, -360, 1.62, -180, 1.92, 0,
+                        2.48, 0, 2.82, -180, 3.15, -360, 3.62, -360, 3.96, -180, 4.28, 0, 4.55, 0);
+                f.a2 = kf(t, 0, 0, 0.25, 65, 0.58, 185, 0.95, 360, 1.28, 360, 1.65, 180, 1.95, 0,
+                        2.5, 0, 2.85, 180, 3.18, 360, 3.65, 360, 4.0, 180, 4.3, 0, 4.55, 0);
+                f.spinZ += kf(t, 0, 0, 0.55, -24, 1.15, -38, 1.85, -18, 2.35, 8, 2.9, -18, 3.65, -24, 4.45, 0);
+                f.spinY += (float) (settle * 11 * Math.sin((t - 0.8) * 2.0));
+                f.rx += kf(t, 0, 0, 0.65, -5, 1.25, 4, 2.4, 0, 3.3, -4, 4.4, 0);
+                f.y += (float) (0.045 * arc(t, 0.25, 0.85) + 0.065 * arc(t, 2.45, 3.15));
             }
-            case KnifeGeo.BAYONET, KnifeGeo.FLIP -> { // ostrze w pion, druga strona, powrót
-                f.spinZ += kf(t, 0, 0, 0.55, -30, 4.5, -30, 5.2, 0);
-                f.spinX += kf(t, 1.7, 0, 2.3, 180, 3.3, 180, 3.9, 360);
-                f.ry += kf(t, 0, 0, 0.7, 14, 1.7, 8, 2.6, -16, 3.6, 12, 4.8, 0);
-                f.spinY += (float) (hold * 16 * Math.sin((t - 0.6) * 1.7));
+            case KnifeGeo.BAYONET -> {
+                // Stabilny chwyt: pokazanie obu płaszczyzn bagnetu i powrót do pozycji bazowej.
+                f.spinZ += kf(t, 0, 0, 0.45, -18, 1.05, -32, 3.85, -32, 4.55, 0);
+                f.spinX += kf(t, 0, 0, 0.55, 8, 1.35, 4, 1.95, 180, 2.75, 180, 3.25, 360, 4.2, 360, 4.8, 0);
+                f.spinY += kf(t, 0, 0, 0.7, 12, 1.55, 8, 2.5, -12, 3.6, 8, 4.8, 0);
+                f.ry += kf(t, 0, 0, 0.65, 10, 1.5, 14, 2.45, -14, 3.45, 10, 4.8, 0);
+                f.y += (float) (0.025 * arc(t, 0.4, 1.0));
             }
-            default -> { // sztylet: pokazanie, dwa podrzuty z obrotem i złapanie
-                f.spinZ += kf(t, 0, 0, 0.5, -52, 1.0, -52, 1.2, 0)
-                        + (t > 1.0 ? (float) (-360 * span(t, 1.05, 1.95) - 360 * span(t, 2.3, 3.2)) : 0)
-                        + kf(t, 3.2, 0, 3.6, -52, 4.0, -52, 4.6, 0);
-                f.lift += (float) (0.3 * arc(t, 1.05, 1.95) + 0.36 * arc(t, 2.3, 3.2));
-                f.y += (float) (-0.06 * arc(t, 0.85, 1.15) - 0.06 * arc(t, 2.1, 2.4));
-                f.ry += kf(t, 0, 0, 0.6, 12, 4.0, 10, 4.6, 0);
+            case KnifeGeo.FLIP -> {
+                // Wysunięcie ostrza, ekspozycja profilu i złożenie mechanizmu.
+                f.a1 = kf(t, 0, 0, 0.35, 15, 0.72, 180, 1.05, 180, 1.38, 0, 2.4, 0, 2.75, 180, 3.15, 180, 3.5, 0);
+                f.spinZ += kf(t, 0, 0, 0.45, -22, 1.1, -48, 2.7, -48, 3.35, -8, 4.15, 0);
+                f.spinX += kf(t, 0, 0, 0.8, 12, 1.6, 0, 2.55, -8, 3.45, 8, 4.8, 0);
+                f.ry += kf(t, 0, 0, 0.65, 12, 1.45, 18, 2.5, -18, 3.5, 10, 4.8, 0);
+            }
+            default -> {
+                // Stiletto: odsłonięcie wąskiego ostrza, dwa lekkie podrzuty i chwyt.
+                f.a1 = kf(t, 0, 0, 0.32, 35, 0.62, 180, 0.95, 180, 1.18, 0,
+                        2.0, 0, 2.25, 180, 2.58, 180, 2.85, 0);
+                f.spinZ += kf(t, 0, 0, 0.42, -38, 0.85, -52, 1.12, 0, 1.45, -360, 1.85, -360, 2.08, 0,
+                        2.38, -360, 2.78, -360, 3.02, 0, 3.55, -35, 4.05, -35, 4.55, 0);
+                f.lift += (float) (0.22 * arc(t, 1.42, 1.95) + 0.25 * arc(t, 2.35, 2.9));
+                f.y += (float) (-0.045 * arc(t, 1.35, 1.75) - 0.05 * arc(t, 2.25, 2.65));
+                f.ry += kf(t, 0, 0, 0.55, 10, 1.2, 8, 3.8, 8, 4.55, 0);
             }
         }
     }

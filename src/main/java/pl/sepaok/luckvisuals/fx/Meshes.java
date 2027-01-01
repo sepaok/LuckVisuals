@@ -149,6 +149,61 @@ public final class Meshes {
         return b.build();
     }
 
+    /** Punktowe, stylizowane nakrycia głowy inspirowane serią Dominus. */
+    public static Mesh dominus(int variant) {
+        B b = new B();
+        // Kopuła kaptura i szeroka dolna obręcz.
+        for (double t = 0.0; t <= 1.0001; t += 0.035) {
+            double y = 0.015 + 0.34 * t;
+            double r = 0.34 * Math.sqrt(Math.max(0.0, 1.0 - t * t));
+            int n = Math.max(8, (int) Math.ceil(2 * Math.PI * r / SP));
+            for (int i = 0; i < n; i++) {
+                double a = i * 2 * Math.PI / n;
+                int role = (i / 5 + variant) % 4 == 0 ? 1 : 0;
+                b.addN(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), 0.45, Math.sin(a), role, 0);
+            }
+        }
+        for (int i = 0; i < 64; i++) {
+            double a = i * 2 * Math.PI / 64;
+            b.addN(Math.cos(a) * 0.35, 0.015, Math.sin(a) * 0.35, Math.cos(a), 0.1, Math.sin(a), 2, 0);
+        }
+        // Maska z ciemnym wizjerem i dwoma świetlnymi oczami.
+        for (double x = -0.205; x <= 0.2051; x += 0.025)
+            for (double y = 0.105; y <= 0.2051; y += 0.025) {
+                b.add(x, y, 0.292, 0.75, 2, 0);
+                if (y > 0.155 && (x < -0.10 || x > 0.10)) b.add(x, y, 0.305, 1.0, 4, 0);
+            }
+        for (int side : new int[]{-1, 1}) {
+            // charakterystyczne, zakrzywione rogi różnią się sylwetką zależnie od wariantu
+            for (double t = 0; t <= 1.0001; t += 0.025) {
+                double x, y, z;
+                if (variant == 1) { // Frigidus — ostre, lodowe kolce
+                    x = side * (0.25 + 0.30 * t); y = 0.12 + 0.34 * t; z = 0.015 + 0.04 * t;
+                } else if (variant == 2) { // Infernus — rogi wygięte do góry i na zewnątrz
+                    x = side * (0.24 + 0.29 * Math.sin(t * Math.PI * 0.55)); y = 0.12 + 0.42 * t; z = 0.01 + 0.04 * t;
+                } else if (variant == 3) { // Astra — krótsze, szerzej rozstawione
+                    x = side * (0.24 + 0.34 * t); y = 0.13 + 0.23 * Math.sin(t * Math.PI * 0.72); z = -0.01;
+                } else if (variant == 4) { // Rex — wysokie, koronne zakończenia
+                    x = side * (0.24 + 0.12 * Math.sin(t * Math.PI)); y = 0.12 + 0.52 * t; z = 0.015;
+                } else { // Empyreus — długie, płynne rogi
+                    x = side * (0.24 + 0.27 * Math.sin(t * Math.PI * 0.48)); y = 0.12 + 0.48 * t; z = 0.02 - 0.04 * t;
+                }
+                double rad = 0.052 * (1.0 - t) + 0.004;
+                for (int j = 0; j < 8; j++) {
+                    double a = j * Math.PI / 4;
+                    int role = variant == 1 ? 1 : variant == 2 ? 4 : variant == 4 ? 3 : 0;
+                    b.addN(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z + Math.sin(a) * rad,
+                            Math.cos(a), 0.35, Math.sin(a), role, 0);
+                }
+            }
+        }
+        // centralny klejnot / emblemat
+        for (double y = 0.18; y <= 0.28; y += 0.02)
+            for (double x = -0.04; x <= 0.0401; x += 0.02)
+                b.add(x, y, 0.315, 1.0, variant == 2 ? 4 : 3, 0);
+        return b.build();
+    }
+
     // ───────── skrzydła (prawe skrzydło, +x; lewe powstaje przez odbicie) ─────────
     private static void feather(B b, double rx, double ry, double rz, double dx, double dy, double len, double width, int role, double base) {
         double l = Math.sqrt(dx * dx + dy * dy);

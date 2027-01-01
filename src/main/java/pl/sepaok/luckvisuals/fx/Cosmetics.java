@@ -17,7 +17,7 @@ public final class Cosmetics {
 
     private static void init() {
         if (hats != null) return;
-        hats = new Meshes.Mesh[]{Meshes.chinaHat(), Meshes.halo(), Meshes.crown(), Meshes.horns(), Meshes.wizardHat()};
+        hats = new Meshes.Mesh[]{Meshes.chinaHat(), Meshes.halo(), Meshes.crown(), Meshes.horns(), Meshes.wizardHat(), Meshes.dominus(0), Meshes.dominus(1), Meshes.dominus(2), Meshes.dominus(3), Meshes.dominus(4)};
         angel = Meshes.wingAngel(1.0);
         demon = Meshes.wingDemon();
         orb = Meshes.sphere(60);
